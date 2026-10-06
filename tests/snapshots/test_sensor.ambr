@@ -4,7 +4,7 @@
 # ---
 # name: test_update[101n_101n_arrival_1-attributes-after-1-minute]
   dict({
-    'destination': 'Stop ID: None',
+    'destination': None,
     <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
     <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '101N (101N) Arrival 1',
     'headsign': '',
@@ -26,7 +26,7 @@
 # ---
 # name: test_update[101n_101n_arrival_2-attributes-after-1-minute]
   dict({
-    'destination': 'Stop ID: None',
+    'destination': None,
     <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
     <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '101N (101N) Arrival 2',
     'headsign': '',
@@ -45,7 +45,7 @@
 # ---
 # name: test_update[101n_101n_arrival_3-attributes-after-1-minute]
   dict({
-    'destination': 'Stop ID: None',
+    'destination': None,
     <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
     <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '101N (101N) Arrival 3',
     'headsign': 'Downtown',
@@ -76,7 +76,7 @@
 # ---
 # name: test_update[102s_102s_arrival_1-attributes-after-1-minute]
   dict({
-    'destination': 'Stop ID: None',
+    'destination': None,
     <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
     <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '102S (102S) Arrival 1',
     'headsign': '',
@@ -95,7 +95,7 @@
 # ---
 # name: test_update[102s_102s_arrival_2-attributes-after-1-minute]
   dict({
-    'destination': 'Stop ID: None',
+    'destination': None,
     <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
     <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '102S (102S) Arrival 2',
     'headsign': '',
@@ -114,7 +114,7 @@
 # ---
 # name: test_update[102s_102s_arrival_3-attributes-after-1-minute]
   dict({
-    'destination': 'Stop ID: None',
+    'destination': None,
     <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
     <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '102S (102S) Arrival 3',
     'headsign': '',

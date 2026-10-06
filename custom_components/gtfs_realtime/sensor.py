@@ -164,17 +164,18 @@ class ArrivalSensor(SensorEntity, CoordinatorEntity):
     def update(self) -> None:
         """Update state from coordinator data."""
         stop_times_ds = self.coordinator.gtfs_update_data.schedule.stop_times_ds
-        time_to_arrivals: list[Arrival] = list(
-            filter(
-                lambda tta: (
-                    tta.time is None or tta.time > MIN_NEGATIVE_ARRIVAL_TIME_SECONDS
-                ),
-                sorted(
-                    self.station_stop.get_time_to_arrivals(
-                        stop_times_dataset=stop_times_ds
-                    )
-                ),
+        # Drop arrivals with no computable time BEFORE sorting: the library now
+        # yields time=None for an arrival it cannot resolve (e.g. a stop_sequence
+        # absent from stop_times), rather than a large negative sentinel. Such an
+        # arrival is not displayable and must not occupy a slot in the limited
+        # arrival set; filtering first also avoids Arrival.__lt__ raising when a
+        # bare arrival has no comparison value at all.
+        time_to_arrivals: list[Arrival] = sorted(
+            tta
+            for tta in self.station_stop.get_time_to_arrivals(
+                stop_times_dataset=stop_times_ds
             )
+            if tta.time is not None and tta.time > MIN_NEGATIVE_ARRIVAL_TIME_SECONDS
         )
         self._arrival_detail = {}
         if len(time_to_arrivals) > self._idx:
@@ -201,11 +202,25 @@ class ArrivalSensor(SensorEntity, CoordinatorEntity):
             self._arrival_detail[HEADSIGN] = schedule.get_trip_headsign(
                 time_to_arrival.trip
             )
-            destination = time_to_arrival.destination
-            if destination_stop_info := schedule.station_stop_info_ds.get(destination):
-                destination = destination_stop_info.name
-            else:
-                destination = f"Stop ID: {destination}"
+            # Display precedence: a feed-supplied headsign (destination_name, e.g.
+            # Umo IQ's "NS Line to South Waterfront") wins; otherwise resolve the
+            # destination stop_id to its static name. Leave destination as None
+            # when the feed identifies no final stop (e.g. TriMet, whose
+            # stop_time_updates carry no stop_id), rather than rendering the
+            # literal "Stop ID: None". The stop-id path is not used for Umo, whose
+            # destination stop_id is only the farthest subscribed stop, not the
+            # trip terminus.
+            destination = time_to_arrival.destination_name
+            if not destination:
+                destination = time_to_arrival.destination
+                if destination_stop_info := (
+                    schedule.station_stop_info_ds.get(destination)
+                    if destination
+                    else None
+                ):
+                    destination = destination_stop_info.name
+                elif destination:
+                    destination = f"Stop ID: {destination}"
             self._arrival_detail[DESTINATION] = destination
             self._arrival_detail[TRIP_ID] = time_to_arrival.trip
             self._arrival_detail[ROUTE_COLOR] = schedule.get_route_color(

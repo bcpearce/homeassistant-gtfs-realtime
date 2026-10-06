@@ -418,7 +418,11 @@ class GtfsRealtimeConfigFlow(ConfigFlow, domain=DOMAIN):
                         type=TextSelectorType.URL,
                         multiple=True,
                     )
-                )
+                ),
+                vol.Optional(
+                    CONF_ROUTE_ICONS,
+                    default=self.hub_config.get(CONF_ROUTE_ICONS, ""),
+                ): cv.string,
             }
         )
         return self.async_show_form(
