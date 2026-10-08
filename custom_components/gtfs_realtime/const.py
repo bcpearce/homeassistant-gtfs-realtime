@@ -38,6 +38,9 @@ ROUTE_TEXT_COLOR = "route_text_color"
 HEADSIGN = "headsign"
 DESTINATION = "destination"
 ROUTE_TYPE = "route_type"
+ROUTE_SHORT_NAME = "route_short_name"
+ROUTE_LONG_NAME = "route_long_name"
+ROUTE_DISPLAY_NAME = "route_display_name"
 LOCATION_SOURCE = "location_source"
 
 

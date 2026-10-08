@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import typing
 
 import homeassistant.helpers.config_validation as cv
@@ -35,7 +36,10 @@ from .const import (
     HEADSIGN,
     LOCATION_SOURCE,
     ROUTE_COLOR,
+    ROUTE_DISPLAY_NAME,
     ROUTE_ID,
+    ROUTE_LONG_NAME,
+    ROUTE_SHORT_NAME,
     ROUTE_TEXT_COLOR,
     ROUTE_TYPE,
     STOP_ID,
@@ -51,6 +55,27 @@ PLATFORM_SCHEMA = SENSOR_PLATFORM_SCHEMA.extend(
 _LOGGER = logging.getLogger(__name__)
 
 MIN_NEGATIVE_ARRIVAL_TIME_SECONDS = -120  # 2 minutes
+
+_MAX_LINE_RE = re.compile(r"MAX (\w+) Line$")
+
+
+def _route_label(
+    short_name: str | None, long_name: str | None, route_id: str
+) -> str:
+    """Pick the shortest human label for a route.
+
+    Prefer the feed's route_short_name ("NS", "A", "17", "FX2"). When it is
+    blank (TriMet MAX/WES carry only a long_name), reduce "MAX Red Line" to
+    "Red" and "WES Commuter Rail" to "WES". Fall back to the route_id so the
+    label is never empty.
+    """
+    if short_name:
+        return short_name
+    ln = (long_name or "").strip()
+    m = _MAX_LINE_RE.match(ln)
+    if m:
+        return m.group(1)
+    return ln.split(" ", 1)[0] if ln else route_id
 
 
 async def async_setup_entry(
@@ -140,6 +165,9 @@ class ArrivalSensor(SensorEntity, CoordinatorEntity):
                 self._arrival_detail[ROUTE_ID],
                 self._arrival_detail.get(ROUTE_COLOR, "%230039A6"),
                 self._arrival_detail.get(ROUTE_TEXT_COLOR, "%23FFFFFF"),
+                self._arrival_detail.get(
+                    ROUTE_DISPLAY_NAME, self._arrival_detail[ROUTE_ID]
+                ),
             )
             if self.coordinator.route_icons
             and self._arrival_detail.get(ROUTE_ID) is not None
@@ -198,6 +226,24 @@ class ArrivalSensor(SensorEntity, CoordinatorEntity):
                     time_to_arrival.route = trip_info.route_id
 
             self._arrival_detail[ROUTE_ID] = time_to_arrival.route
+            self._arrival_detail[STOP_ID] = self.station_stop.id
+
+            # Map and badge consumers want a short route label ("NS", "A",
+            # "FX2") rather than a numeric route_id. routes.txt carries both
+            # names and neither is required by the spec, so publish whatever
+            # the static feed provides and let the consumer pick.
+            route_info = schedule.route_info_ds.get(time_to_arrival.route)
+            self._arrival_detail[ROUTE_SHORT_NAME] = (
+                route_info.short_name if route_info is not None else None
+            )
+            self._arrival_detail[ROUTE_LONG_NAME] = (
+                route_info.long_name if route_info is not None else None
+            )
+            self._arrival_detail[ROUTE_DISPLAY_NAME] = _route_label(
+                route_info.short_name if route_info is not None else None,
+                route_info.long_name if route_info is not None else None,
+                time_to_arrival.route,
+            )
 
             self._arrival_detail[HEADSIGN] = schedule.get_trip_headsign(
                 time_to_arrival.trip
