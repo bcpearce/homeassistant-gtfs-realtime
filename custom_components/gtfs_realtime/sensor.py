@@ -72,6 +72,9 @@ async def async_setup_entry(
                         idx=i,
                     )
                 )
+        await coordinator.gtfs_update_data.schedule.async_load_stop_times(
+            set(coordinator.gtfs_update_data.station_stops)
+        )
         async_add_entities(arrival_sensors, update_before_add=True)
 
 

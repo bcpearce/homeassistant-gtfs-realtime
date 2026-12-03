@@ -76,6 +76,8 @@ The number of sensors can be specified during setup. By default this is 4.
 
 Sensors will indicate the 1st, 2nd, 3rd, ... etc. arrivals for a given `stop_id` ordered by shortest time.  If no scheduled trips exist for a given arrival ordinal, it will take on the state "Unknown". That is to say, the first sensor will always have the shortest time to arrival, the second sensor will have the second shortest time to arrival, and so on. 
 
+The optional **Maximum Scheduled Trips** setting adds up to that many upcoming arrivals from the static schedule when they are not present in the realtime feed. It defaults to 0 (disabled).
+
 Raw sensor data is provided in seconds. Minutes are the recommended unit.
 
 #### Realtime Vehicle Position Data (Experimental)

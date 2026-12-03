@@ -226,6 +226,7 @@
       "alerts": "http://nycferry.connexionz.net/rtt/public/utility/gtfsrealtime.aspx/alert",
       "trip_update": "http://nycferry.connexionz.net/rtt/public/utility/gtfsrealtime.aspx/tripupdate"
     },
+    "recommended_static_scheduled_arrivals": 1,
     "route_icons": "https://raw.githubusercontent.com/bcpearce/homeassistant-gtfs-realtime/main/resources/NYC_Ferry/{}.png?raw=true",
     "static_feeds": {
       "regular": "http://nycferry.connexionz.net/rtt/public/utility/gtfs.aspx"

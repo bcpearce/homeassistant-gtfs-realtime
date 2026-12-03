@@ -21,10 +21,12 @@
         "data": {
           "arrival_limit": "Ankunftslimit",
           "gtfs_provider": "Name des GTFS-Anbieters",
+          "max_scheduled_trips": "Maximale Anzahl geplanter Fahrten",
           "route_ids": "Linien-Kennung",
           "stop_ids": "Haltestellen-Kennung"
         },
         "data_description": {
+          "max_scheduled_trips": "Fügt bis zu dieser Anzahl bevorstehender Ankünfte aus dem statischen Fahrplan hinzu, wenn sie im Echtzeit-Feed fehlen.",
           "route_ids": "Kennung einer Linie, um Verkehrsmeldungen zu erhalten.",
           "stop_ids": "Kennung einer Haltestelle, um Ankunftsdaten und Verkehrsmeldungen zu erhalten."
         },
@@ -57,11 +59,13 @@
         "data": {
           "arrival_limit": "Ankunftslimit",
           "gtfs_provider": "Name des GTFS-Anbieters",
+          "max_scheduled_trips": "Maximale Anzahl geplanter Fahrten",
           "route_ids": "Linien-Kennung",
           "stop_ids": "Haltestellen-Kennung",
           "url_endpoints": "Feed-Adresse"
         },
         "data_description": {
+          "max_scheduled_trips": "Fügt bis zu dieser Anzahl bevorstehender Ankünfte aus dem statischen Fahrplan hinzu, wenn sie im Echtzeit-Feed fehlen.",
           "route_ids": "Linien-Kennung für Verkehrsmeldungen.",
           "stop_ids": "Haltestellen-Kennung für Ankunftsdaten und Verkehrsmeldungen.",
           "url_endpoints": "Adressen für GTFS-Echtzeitdaten"

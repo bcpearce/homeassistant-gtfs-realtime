@@ -21,10 +21,12 @@
         "data": {
           "arrival_limit": "Límite de llegadas",
           "gtfs_provider": "Nombre del proveedor GTFS",
+          "max_scheduled_trips": "Máximo de viajes programados",
           "route_ids": "Identificador de línea",
           "stop_ids": "Identificador de parada"
         },
         "data_description": {
+          "max_scheduled_trips": "Añade hasta este número de próximas llegadas del horario estático cuando no estén presentes en el feed en tiempo real.",
           "route_ids": "Identificador de la línea para recibir alertas de servicio.",
           "stop_ids": "Identificador de la parada para recibir datos de llegada y alertas."
         },
@@ -57,11 +59,13 @@
         "data": {
           "arrival_limit": "Límite de llegadas",
           "gtfs_provider": "Nombre del proveedor GTFS",
+          "max_scheduled_trips": "Máximo de viajes programados",
           "route_ids": "Identificador de línea",
           "stop_ids": "Identificador de parada",
           "url_endpoints": "Dirección del suministro"
         },
         "data_description": {
+          "max_scheduled_trips": "Añade hasta este número de próximas llegadas del horario estático cuando no estén presentes en el feed en tiempo real.",
           "route_ids": "Identificador de línea para alertas de servicio.",
           "stop_ids": "Identificador de parada para datos de llegada.",
           "url_endpoints": "Direcciones para datos en tiempo real"

@@ -16,6 +16,7 @@ from custom_components.gtfs_realtime.const import (
     CONF_GTFS_PROVIDER,
     CONF_GTFS_PROVIDER_ID,
     CONF_GTFS_STATIC_DATA,
+    CONF_MAX_SCHEDULED_TRIPS,
     CONF_ROUTE_IDS,
     CONF_STATIC_SOURCES_UPDATE_FREQUENCY,
     CONF_STOP_IDS,
@@ -137,7 +138,19 @@ async def test_step_choose_static_and_realtime_feeds_prefilled(
     good_routes_response_patch,
 ):
     """Test that choosing feeds pre-fills from the previous step."""
-    with good_stops_response_patch, good_routes_response_patch:
+    with (
+        patch.object(
+            GtfsRealtimeConfigFlow,
+            "feeds",
+            {"example_gtfs_provider": {"recommended_static_scheduled_arrivals": 1}},
+        ),
+        good_stops_response_patch,
+        good_routes_response_patch,
+    ):
+        await flow.async_step_choose_static_and_realtime_feeds(
+            {CONF_GTFS_PROVIDER_ID: "example_gtfs_provider"}
+        )
+        assert flow.hub_config[CONF_MAX_SCHEDULED_TRIPS] == 1
         result: ConfigFlowResult = (
             await flow.async_step_choose_static_and_realtime_feeds(
                 example_gtfs_feed_data
