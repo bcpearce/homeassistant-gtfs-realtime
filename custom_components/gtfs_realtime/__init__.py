@@ -72,6 +72,8 @@ def create_gtfs_update_hub(
     for value in static_timedelta.values():
         if value == timedelta(seconds=0):
             value = timedelta(hours=CONF_STATIC_SOURCES_UPDATE_FREQUENCY_DEFAULT)
+    # There is a bug in the integer version of this passed to the hub which shares the budget
+    # across all stops. To get around this, convert the number to the Mapping version.
     if max_scheduled_arrivals > 0:
         max_scheduled_arrivals = {
             stop_id: max_scheduled_arrivals for stop_id in config.get(CONF_STOP_IDS, [])
