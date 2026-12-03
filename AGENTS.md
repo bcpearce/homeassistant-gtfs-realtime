@@ -20,6 +20,7 @@ It uses a standard layout where the source code is kept in a custom_components f
 
 ## Project Structure 
 - `.github/workflows` - Project Management and CI Workflows
-- `custom_components/gtfs_realtime` - source 
+- `custom_components/gtfs_realtime` - source
+- `custom_components/gtfs_realtime/feeds.json` - helpful starters for setting up feeds, pulled from master on GitHub by default
 - `tests/test_*.py` - test files
 - **Source Control:** - git
