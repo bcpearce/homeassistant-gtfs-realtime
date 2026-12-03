@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import typing
 
+import probatio as vol
 import homeassistant.helpers.config_validation as cv
-import voluptuous as vol
 from gtfs_station_stop.route_status import RouteStatus
 from gtfs_station_stop.station_stop import StationStop
 from homeassistant.components.binary_sensor import (

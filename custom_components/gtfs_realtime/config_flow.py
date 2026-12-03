@@ -7,8 +7,8 @@ import typing
 from typing import Any
 
 import aiohttp
+import probatio as vol
 import homeassistant.helpers.config_validation as cv
-import voluptuous as vol
 from anyio import open_file as aopen_file
 from gtfs_station_stop.schedule import GtfsSchedule
 from gtfs_station_stop.station_stop_info import LocationType

@@ -5,8 +5,8 @@ from __future__ import annotations
 import logging
 import typing
 
+import probatio as vol
 import homeassistant.helpers.config_validation as cv
-import voluptuous as vol
 from gtfs_station_stop.arrival import Arrival
 from gtfs_station_stop.route_info import RouteType
 from gtfs_station_stop.station_stop import StationStop
@@ -106,6 +106,7 @@ class ArrivalSensor(SensorEntity, CoordinatorEntity):
         )
         self._idx = idx
         self.coordinator: GtfsRealtimeCoordinator = coordinator
+
         self.route_type = RouteType.UNKNOWN
 
         self._name = f"Arrival {self._idx + 1}"
