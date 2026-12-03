@@ -21,10 +21,12 @@
         "data": {
           "arrival_limit": "Arrival Limit",
           "gtfs_provider": "GTFS Provider Name",
+          "max_scheduled_trips": "Maximum Scheduled Trips",
           "route_ids": "Route ID",
           "stop_ids": "Stop ID"
         },
         "data_description": {
+          "max_scheduled_trips": "Add up to this many upcoming arrivals from the static schedule when they are missing from the realtime feed.",
           "route_ids": "Route ID for a GTFS entity to receive service alerts.",
           "stop_ids": "Stop ID for a GTFS entity to receive arrival data and service alerts"
         },
@@ -57,11 +59,13 @@
         "data": {
           "arrival_limit": "Arrival Limit",
           "gtfs_provider": "GTFS Provider Name",
+          "max_scheduled_trips": "Maximum Scheduled Trips",
           "route_ids": "Route ID",
           "stop_ids": "Stop ID",
           "url_endpoints": "Feed URL"
         },
         "data_description": {
+          "max_scheduled_trips": "Add up to this many upcoming arrivals from the static schedule when they are missing from the realtime feed.",
           "route_ids": "Route ID for a GTFS entity to receive service alerts.",
           "stop_ids": "Stop ID for a GTFS entity to receive arrival data and service alerts",
           "url_endpoints": "Feed URLs for realtime GTFS Data"

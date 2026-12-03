@@ -35,6 +35,7 @@ from .const import (
     CONF_GTFS_PROVIDER,
     CONF_GTFS_PROVIDER_ID,
     CONF_GTFS_STATIC_DATA,
+    CONF_MAX_SCHEDULED_TRIPS,
     CONF_MINOR_VERSION,
     CONF_ROUTE_ICONS,
     CONF_ROUTE_IDS,
@@ -169,6 +170,9 @@ class GtfsRealtimeConfigFlow(ConfigFlow, domain=DOMAIN):
         feed_data: dict[str, Any] = GtfsRealtimeConfigFlow.feeds.get(
             gtfs_provider_id, {}
         )  # ty: ignore[invalid-assignment]
+        self.hub_config[CONF_MAX_SCHEDULED_TRIPS] = feed_data.get(
+            "recommended_static_scheduled_arrivals", 0
+        )
         realtime_feeds: list[str] = list(
             feed_data.get("realtime_feeds", {"_": [""]}).values()
         )
@@ -304,6 +308,12 @@ class GtfsRealtimeConfigFlow(ConfigFlow, domain=DOMAIN):
                 ),
                 vol.Required(CONF_ARRIVAL_LIMIT, default=4): NumberSelector(
                     NumberSelectorConfig(min=1, step=1, mode=NumberSelectorMode.BOX)
+                ),
+                vol.Optional(
+                    CONF_MAX_SCHEDULED_TRIPS,
+                    default=self.hub_config.get(CONF_MAX_SCHEDULED_TRIPS, 0),
+                ): NumberSelector(
+                    NumberSelectorConfig(min=0, step=1, mode=NumberSelectorMode.BOX)
                 ),
                 CONF_STATIC_SOURCES_UPDATE_FREQUENCY: section(
                     vol.Schema(
