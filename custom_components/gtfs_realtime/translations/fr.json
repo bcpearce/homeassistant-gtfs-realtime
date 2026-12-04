@@ -21,10 +21,12 @@
         "data": {
           "arrival_limit": "Limite d'arrivées",
           "gtfs_provider": "Nom du réseau (fournisseur GTFS)",
+          "max_scheduled_trips": "Nombre maximal de trajets planifiés",
           "route_ids": "Identifiant de la ligne",
           "stop_ids": "Identifiant de l'arrêt"
         },
         "data_description": {
+          "max_scheduled_trips": "Ajoute jusqu'à ce nombre de prochains passages issus de l'horaire statique lorsqu'ils sont absents du flux temps réel.",
           "route_ids": "Identifiant de la ligne pour recevoir des alertes de trafic.",
           "stop_ids": "Identifiant de l'arrêt pour recevoir les horaires de passage et les alertes de trafic."
         },
@@ -57,11 +59,13 @@
         "data": {
           "arrival_limit": "Limite d'arrivées",
           "gtfs_provider": "Nom du réseau",
+          "max_scheduled_trips": "Nombre maximal de trajets planifiés",
           "route_ids": "Identifiant de la ligne",
           "stop_ids": "Identifiant de l'arrêt",
           "url_endpoints": "Adresse du flux"
         },
         "data_description": {
+          "max_scheduled_trips": "Ajoute jusqu'à ce nombre de prochains passages issus de l'horaire statique lorsqu'ils sont absents du flux temps réel.",
           "route_ids": "Identifiant de la ligne pour recevoir les alertes de trafic.",
           "stop_ids": "Identifiant de l'arrêt pour recevoir les passages et alertes.",
           "url_endpoints": "Adresses des flux temps réel"

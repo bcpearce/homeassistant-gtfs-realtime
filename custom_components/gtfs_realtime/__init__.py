@@ -24,9 +24,11 @@ from .const import (
     CONF_AUTH_HEADER,
     CONF_GTFS_PROVIDER,
     CONF_GTFS_STATIC_DATA,
+    CONF_MAX_SCHEDULED_TRIPS,
     CONF_ROUTE_ICONS,
     CONF_STATIC_SOURCES_UPDATE_FREQUENCY,
     CONF_STATIC_SOURCES_UPDATE_FREQUENCY_DEFAULT,
+    CONF_STOP_IDS,
     CONF_URL_ENDPOINTS,
     DOMAIN,
 )
@@ -61,10 +63,21 @@ def create_gtfs_update_hub(
         uri: timedelta(**timedelta_dict)
         for uri, timedelta_dict in config[CONF_STATIC_SOURCES_UPDATE_FREQUENCY].items()
     }
+    max_scheduled_arrivals = config.get(CONF_MAX_SCHEDULED_TRIPS, 0)
+    if isinstance(max_scheduled_arrivals, float):
+        if not max_scheduled_arrivals.is_integer():
+            raise ValueError("Maximum Scheduled Trips must be a whole number")
+        max_scheduled_arrivals = int(max_scheduled_arrivals)
     # if the value is 0, it is likely user input errors due to a bug in config flow UI, so coerce it to the default
     for value in static_timedelta.values():
         if value == timedelta(seconds=0):
             value = timedelta(hours=CONF_STATIC_SOURCES_UPDATE_FREQUENCY_DEFAULT)
+    # There is a bug in the integer version of this passed to the hub which shares the budget
+    # across all stops. To get around this, convert the number to the Mapping version.
+    if max_scheduled_arrivals > 0:
+        max_scheduled_arrivals = {
+            stop_id: max_scheduled_arrivals for stop_id in config.get(CONF_STOP_IDS, [])
+        }
     return GtfsRealtimeCoordinator(
         hass,
         hub,
@@ -72,6 +85,7 @@ def create_gtfs_update_hub(
         static_timedelta=static_timedelta,
         route_icons=route_icons,
         gtfs_provider=gtfs_provider,
+        max_scheduled_arrivals=max_scheduled_arrivals,
         headers=headers,
     )
 

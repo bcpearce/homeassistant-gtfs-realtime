@@ -16,6 +16,7 @@ CONF_ROUTE_ICONS = "route_icons"
 CONF_ROUTE_IDS = "route_ids"
 CONF_STOP_IDS = "stop_ids"
 CONF_ARRIVAL_LIMIT = "arrival_limit"
+CONF_MAX_SCHEDULED_TRIPS = "max_scheduled_trips"
 CONF_VERSION = 2
 CONF_MINOR_VERSION = 0
 

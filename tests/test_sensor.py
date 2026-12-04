@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
+from google.transit import gtfs_realtime_pb2
 from gtfs_station_stop.arrival import Arrival
 from gtfs_station_stop.vehicle import Vehicle
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
@@ -20,7 +21,11 @@ from pytest_homeassistant_custom_component.common import (
 )
 from syrupy.assertion import SnapshotAssertion
 
-from custom_components.gtfs_realtime.const import ROUTE_ID, TRIP_ID
+from custom_components.gtfs_realtime.const import (
+    CONF_MAX_SCHEDULED_TRIPS,
+    ROUTE_ID,
+    TRIP_ID,
+)
 from custom_components.gtfs_realtime.coordinator import (
     GtfsRealtimeCoordinator,
 )
@@ -43,10 +48,16 @@ async def test_setup_sensors(hass: HomeAssistant, entry_v2_nodialout: MockConfig
             "custom_components.gtfs_realtime.coordinator.GtfsRealtimeCoordinator.async_update_static_data",
             new_callable=AsyncMock,
         ),
+        patch(
+            "gtfs_station_stop.schedule.GtfsSchedule.async_load_stop_times",
+            new_callable=AsyncMock,
+        ) as async_load_stop_times,
     ):
         entry_v2_nodialout.add_to_hass(hass)
         assert await hass.config_entries.async_setup(entry_v2_nodialout.entry_id)
         await hass.async_block_till_done()
+        assert entry_v2_nodialout.runtime_data.hub.max_scheduled_arrivals == 0
+        async_load_stop_times.assert_awaited_once_with({"101N", "102S"})
         assert hass.states.get("sensor.101n_101n_arrival_4").state == STATE_UNKNOWN  # ty: ignore[unresolved-attribute]
         # All Sensors of a station have the same device id
         ent_reg = er.async_get(hass)
@@ -133,6 +144,57 @@ async def test_update(
         assert snapshot(name=f"{sensor}-attributes-after-1-minute") == dict(
             sensor_data.attributes
         ), f"failed assertion for sensor {sensor}"
+
+
+async def test_update_includes_scheduled_arrival_without_realtime_entry(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    entry_v2_nodialout: MockConfigEntry,
+):
+    """Include scheduled arrivals when they are absent from realtime predictions."""
+    entry = MockConfigEntry(
+        domain=entry_v2_nodialout.domain,
+        data={**entry_v2_nodialout.data, CONF_MAX_SCHEDULED_TRIPS: 1.0},
+    )
+    coordinator = await async_setup_coordinator(hass, entry)
+    sensors = [ArrivalSensor(coordinator, stop_id, 0) for stop_id in ("101N", "102S")]
+    assert coordinator.hub.max_scheduled_arrivals == {"101N": 1, "102S": 1}
+    assert coordinator.hub.schedule is coordinator.gtfs_update_data.schedule
+    scheduled_arrivals = {
+        "101N": Arrival(
+            route="123",
+            trip="123-test",
+            time=datetime.now(tz=UTC).timestamp() + 180,
+        ),
+        "102S": Arrival(
+            route="123",
+            trip="123-test",
+            time=datetime.now(tz=UTC).timestamp() + 300,
+        ),
+    }
+
+    def get_scheduled_arrivals(stop_id: str, start: datetime, end: datetime):
+        return [scheduled_arrivals[stop_id]]
+
+    with patch.object(
+        coordinator.hub.schedule,
+        "get_arrivals_between_times",
+        side_effect=get_scheduled_arrivals,
+    ) as get_arrivals_between_times:
+        coordinator.hub._notify_updates(gtfs_realtime_pb2.FeedMessage())
+
+    for sensor in sensors:
+        sensor.update()
+
+    assert [sensor.native_value for sensor in sensors] == [180, 300]
+    assert [sensor.extra_state_attributes[TRIP_ID] for sensor in sensors] == [
+        "123-test",
+        "123-test",
+    ]
+    assert [call.args[0] for call in get_arrivals_between_times.call_args_list] == [
+        "101N",
+        "102S",
+    ]
 
 
 async def test_route_icon_missing_route_id(

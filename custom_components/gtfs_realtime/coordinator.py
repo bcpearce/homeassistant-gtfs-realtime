@@ -3,7 +3,7 @@
 import logging
 import os
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -50,6 +50,7 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
         gtfs_provider: str | None = None,
         static_timedelta: dict[os.PathLike, timedelta] | None = None,
         route_icons: str | None = None,
+        max_scheduled_arrivals: int | Mapping = 0,
         **kwargs,
     ) -> None:
         """Initialize the GTFS Update Coordinator to notify all entities upon poll."""
@@ -68,6 +69,7 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
         self.kwargs = kwargs
         self.gtfs_provider = gtfs_provider
         self.hub: FeedSubject = feed_subject
+        self.hub.max_scheduled_arrivals = max_scheduled_arrivals
         self.hub.max_api_calls_per_second = 1  # rate limit
         self.gtfs_update_data = GtfsUpdateData()
         if isinstance(gtfs_static_zip, os.PathLike):
@@ -94,6 +96,7 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
             )
         }
         self.gtfs_update_data.schedule = await self.async_update_static_data()
+        self.hub.schedule = self.gtfs_update_data.schedule
         await self.hub.async_update(async_get_clientsession(self.hass))
         return self.gtfs_update_data
 

@@ -24,6 +24,8 @@
         'stop_times': dict({
         }),
         'stops_filter': set({
+          '101N',
+          '102S',
         }),
       }),
       'trip_info_ds': dict({
