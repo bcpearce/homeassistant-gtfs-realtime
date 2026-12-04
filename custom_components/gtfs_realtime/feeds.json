@@ -24,7 +24,8 @@
     }
   },
   "calgary_transit": {
-      "name": "Calgary Transit",
+    "name": "Calgary Transit",
+    "disclaimer": "https://data.calgary.ca/Transportation-Transit/Calgary-Transit-Realtime-Vehicle-Positions-GTFS-RT/am7c-qe3u/about_data",
     "realtime_feeds": {
       "alerts": "https://data.calgary.ca/download/jhgn-ynqj/application%2Foctet-stream",
       "trip_update": "https://data.calgary.ca/download/gs4m-mdc2/application%2Foctet-stream",
