@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import typing
+from collections.abc import Mapping
+from typing import Any
 
-import probatio as vol
 import homeassistant.helpers.config_validation as cv
+import probatio as vol
 from gtfs_station_stop.route_status import RouteStatus
 from gtfs_station_stop.station_stop import StationStop
 from homeassistant.components.binary_sensor import (
@@ -72,20 +74,19 @@ class AlertSensor(BinarySensorEntity, CoordinatorEntity):
         super().__init__(coordinator=coordinator)  # ty:ignore[invalid-argument-type]
         self.informed_entity = informed_entity
         self.language = language
-        self._name: str = f"{informed_entity.id} Service Alerts"
+        self._attr_name: str | None = f"{informed_entity.id} Service Alerts"
         self._attr_is_on = False
         self._alert_detail: dict[str, str] = AlertSensor.CLEAN_ALERT_DATA
         self._attr_unique_id = f"alert_{informed_entity.id}"
 
     @property
-    def name(self) -> str | None:
-        """Name of the Sensor."""
-        return self._name
-
-    @property
     def extra_state_attributes(self) -> dict[str, str]:
-        """Explanation of Alerts for a given Stop ID."""
+        """Return descriptions of active alerts."""
         return self._alert_detail
+
+    @extra_state_attributes.setter
+    def extra_state_attributes(self, value: Mapping[str, Any] | None) -> None:
+        self._alert_detail = dict(value or {})
 
     def _get_text(self, translation: dict[str, str]) -> str:
         """Extract text from translation dict using configured language."""

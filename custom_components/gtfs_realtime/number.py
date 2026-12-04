@@ -6,7 +6,7 @@ import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
-from functools import cached_property
+from typing import cast
 
 from homeassistant.components.number import (
     NumberDeviceClass,
@@ -37,7 +37,8 @@ def store_refresh_hours(
     value: float | None,
 ):
     """Store the desired update frequency."""
-    coordinator.static_timedelta[str(gtfs_static_source)] = timedelta(hours=value)
+    if value is not None:
+        coordinator.static_timedelta[gtfs_static_source] = timedelta(hours=value)
 
 
 NUMBER_TYPES: list[GtfsRealtimeNumberDescription] = [
@@ -75,8 +76,6 @@ async def async_setup_entry(
 class GtfsStaticUpdateInterval(RestoreNumber):
     """Time entity for setting static update intervals."""
 
-    entity_description: GtfsRealtimeNumberDescription
-
     def __init__(
         self,
         coordinator: GtfsRealtimeCoordinator,
@@ -88,16 +87,26 @@ class GtfsStaticUpdateInterval(RestoreNumber):
         self.entity_description = description
         self._attr_unique_id = f"refresh_gtfs_schedule_interval-{gtfs_static_source}"
         self._attr_name = f"Refresh Schedule Feed Interval: {self._gtfs_static_source}"
-        self._attr_native_value = self.coordinator.static_timedelta.get(
-            self._gtfs_static_source
+        interval = self.coordinator.static_timedelta.get(self._gtfs_static_source)
+        self._attr_native_value = (
+            interval.total_seconds() / 3600 if interval is not None else None
+        )
+        self._attr_device_info = DeviceInfo(
+            identifiers={
+                (
+                    DOMAIN,
+                    ",".join(str(zip_path) for zip_path in coordinator.gtfs_static_zip),
+                )
+            },
+            name="GTFS Schedule",
+            manufacturer=coordinator.gtfs_provider,
         )
 
     async def async_set_native_value(self, value: float):
         """Update the current interval."""
         self._attr_native_value = value
-        self.entity_description.store_value_fn(
-            self.coordinator, self._gtfs_static_source, value
-        )
+        description = cast(GtfsRealtimeNumberDescription, self.entity_description)
+        description.store_value_fn(self.coordinator, self._gtfs_static_source, value)
         self.async_write_ha_state()
 
     async def async_added_to_hass(self):
@@ -112,15 +121,5 @@ class GtfsStaticUpdateInterval(RestoreNumber):
             / 3600
         )
         self._attr_native_value = value
-        self.entity_description.store_value_fn(
-            self.coordinator, self._gtfs_static_source, value
-        )
-
-    @cached_property
-    def device_info(self) -> DeviceInfo:
-        """Return the device info."""
-        return DeviceInfo(
-            identifiers={(DOMAIN, ",".join(self.coordinator.gtfs_static_zip))},
-            name="GTFS Schedule",
-            manufacturer=self.coordinator.gtfs_provider,
-        )
+        description = cast(GtfsRealtimeNumberDescription, self.entity_description)
+        description.store_value_fn(self.coordinator, self._gtfs_static_source, value)

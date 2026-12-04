@@ -10,6 +10,7 @@ import pytest
 from freezegun.api import FrozenDateTimeFactory
 from google.transit import gtfs_realtime_pb2
 from gtfs_station_stop.arrival import Arrival
+from gtfs_station_stop.route_info import RouteType
 from gtfs_station_stop.vehicle import Vehicle
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.const import STATE_UNKNOWN
@@ -58,7 +59,9 @@ async def test_setup_sensors(hass: HomeAssistant, entry_v2_nodialout: MockConfig
         await hass.async_block_till_done()
         assert entry_v2_nodialout.runtime_data.hub.max_scheduled_arrivals == 0
         async_load_stop_times.assert_awaited_once_with({"101N", "102S"})
-        assert hass.states.get("sensor.101n_101n_arrival_4").state == STATE_UNKNOWN  # ty: ignore[unresolved-attribute]
+        arrival_state = hass.states.get("sensor.101n_101n_arrival_4")
+        assert arrival_state is not None
+        assert arrival_state.state == STATE_UNKNOWN
         # All Sensors of a station have the same device id
         ent_reg = er.async_get(hass)
         assert_all_equal(
@@ -210,6 +213,26 @@ async def test_route_icon_missing_route_id(
     assert sensor.entity_picture is not None
     sensor._arrival_detail[ROUTE_ID] = None
     assert sensor.entity_picture is None
+
+
+async def test_icon_uses_gtfs_route_type(
+    hass: HomeAssistant, entry_v2_nodialout: MockConfigEntry
+):
+    """Choose the sensor icon from the route's GTFS enum type."""
+    coordinator = await async_setup_coordinator(hass, entry_v2_nodialout)
+    sensor = ArrivalSensor(coordinator, "1", 0)
+    sensor.station_stop.arrivals = [
+        Arrival(
+            route="123",
+            trip="123-test",
+            time=datetime.now(tz=UTC).timestamp() + 300,
+        )
+    ]
+
+    sensor.update()
+
+    assert sensor.route_type is RouteType.SUBWAY
+    assert sensor.icon == "mdi:subway-variant"
 
 
 @pytest.mark.parametrize(

@@ -2,7 +2,6 @@
 
 import logging
 import os
-from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass, field
@@ -31,12 +30,8 @@ _LOGGER = logging.getLogger(__name__)
 class GtfsUpdateData:
     """Collection of GTFS Data For Sensors to Lookup."""
 
-    station_stops: dict[str, StationStop] = field(
-        default_factory=lambda: defaultdict(dict)
-    )
-    routes_statuses: dict[str, RouteStatus] = field(
-        default_factory=lambda: defaultdict(dict)
-    )
+    station_stops: dict[str, StationStop] = field(default_factory=dict)
+    routes_statuses: dict[str, RouteStatus] = field(default_factory=dict)
     schedule: GtfsSchedule = field(default_factory=GtfsSchedule)
 
 
