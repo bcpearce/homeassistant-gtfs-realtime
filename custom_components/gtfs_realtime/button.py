@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
-from functools import cached_property
+from typing import cast
 
 from homeassistant.components.button import (
     ButtonDeviceClass,
@@ -77,26 +77,19 @@ async def async_setup_entry(
 
 
 class ScheduleButtonBase(ButtonEntity, CoordinatorEntity):
-    entity_description: GtfsRealtimeButtonDescription
-
     def __init__(
         self,
         coordinator: GtfsRealtimeCoordinator,
         description: GtfsRealtimeButtonDescription,
     ):
-        super().__init__(coordinator)
+        super().__init__(coordinator)  # ty: ignore[invalid-argument-type]
         self.entity_description = description
-
-    @cached_property
-    def device_info(self) -> DeviceInfo:
-        """Return the device info."""
-        assert isinstance(self.coordinator, GtfsRealtimeCoordinator)
-        return DeviceInfo(
+        self._attr_device_info = DeviceInfo(
             identifiers={
-                (DOMAIN, ",".join(str(z) for z in self.coordinator.gtfs_static_zip))
+                (DOMAIN, ",".join(str(z) for z in coordinator.gtfs_static_zip))
             },
             name="GTFS Schedule",
-            manufacturer=self.coordinator.gtfs_provider,
+            manufacturer=coordinator.gtfs_provider,
         )
 
 
@@ -114,21 +107,16 @@ class ScheduleUpdateButton(ScheduleButtonBase):
         # Figure out how to use translations for this
         self._attr_name = f"Refresh Schedule Feed: {self.gtfs_static_source}"
 
-    @cached_property
-    def extra_state_attributes(self) -> dict[str, str]:
-        return {"target_url": str(self.gtfs_static_source)}
+        self._attr_extra_state_attributes = {"target_url": str(self.gtfs_static_source)}
 
     async def async_press(self) -> None:
         """Trigger the button action."""
         assert isinstance(self.coordinator, GtfsRealtimeCoordinator)
-        await self.entity_description.press_action(
-            self.coordinator, self.gtfs_static_source
-        )
+        description = cast(GtfsRealtimeButtonDescription, self.entity_description)
+        await description.press_action(self.coordinator, self.gtfs_static_source)
 
 
 class ScheduleClearButton(ScheduleButtonBase):
-    entity_description: GtfsRealtimeButtonDescription
-
     def __init__(
         self,
         coordinator: GtfsRealtimeCoordinator,
@@ -139,15 +127,13 @@ class ScheduleClearButton(ScheduleButtonBase):
         self._attr_translation_key = description.translation_key
         self._attr_name = "Clear GTFS Schedule"
 
-    @cached_property
-    def extra_state_attributes(self) -> dict[str, str]:
-        assert isinstance(self.coordinator, GtfsRealtimeCoordinator)
-        return {
+        self._attr_extra_state_attributes = {
             f"target_url {i + 1}": str(url)
-            for i, url in enumerate(self.coordinator.gtfs_static_zip)
+            for i, url in enumerate(coordinator.gtfs_static_zip)
         }
 
     async def async_press(self) -> None:
         """Trigger the button action."""
         assert isinstance(self.coordinator, GtfsRealtimeCoordinator)
-        await self.entity_description.press_action(self.coordinator, None)
+        description = cast(GtfsRealtimeButtonDescription, self.entity_description)
+        await description.press_action(self.coordinator, None)
