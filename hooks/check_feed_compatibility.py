@@ -74,8 +74,11 @@ async def async_test_feed(
         if headers:
             notice = "Auth Provided"
     except* ClientResponseError as eg:
-        status_codes = [e.status for e in eg.exceptions]  # ty: ignore[unresolved-attribute]
-        notice = ",".join(f"{e.status}: {e.message}" for e in eg.exceptions)  # ty: ignore[unresolved-attribute]
+        response_errors = [
+            e for e in eg.exceptions if isinstance(e, ClientResponseError)
+        ]
+        status_codes = [e.status for e in response_errors]
+        notice = ",".join(f"{e.status}: {e.message}" for e in response_errors)
         status = "Failed"
         if any(sc in status_codes for sc in [401, 403]):
             print(
