@@ -11,6 +11,84 @@
       "latest": "https://gtfs.adelaidemetro.com.au/v1/static/latest/google_transit.zip"
     }
   },
+  "barrie_transit": {
+    "name": "Barrie Transit",
+    "disclaimer": "https://www.barrie.ca/services-payments/transportation-parking/barrie-transit/barrie-gtfs",
+    "realtime_feeds": {
+      "alerts": "http://www.myridebarrie.ca/gtfs/GTFS_ServiceAlerts.pb",
+      "trip_update": "http://www.myridebarrie.ca/gtfs/GTFS_TripUpdates.pb",
+      "vehicle_positions": "http://www.myridebarrie.ca/gtfs/GTFS_VehiclePositions.pb"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "http://www.myridebarrie.ca/gtfs/Google_transit.zip"
+    }
+  },
+  "bc_transit_fraser_valley": {
+    "name": "BC Transit (Fraser Valley (Abbotsford / Chilliwack))",
+    "disclaimer": "https://www.bctransit.com/open-data/terms-of-use",
+    "realtime_feeds": {
+      "alerts": "https://bct.tmix.se/gtfs-realtime/alerts.pb?operatorIds=13",
+      "trip_update": "https://bct.tmix.se/gtfs-realtime/tripupdates.pb?operatorIds=13",
+      "vehicle_positions": "https://bct.tmix.se/gtfs-realtime/vehicleupdates.pb?operatorIds=13"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=13"
+    }
+  },
+  "bc_transit_kamloops": {
+    "name": "BC Transit (Kamloops)",
+    "disclaimer": "https://www.bctransit.com/open-data/terms-of-use",
+    "realtime_feeds": {
+      "alerts": "https://bct.tmix.se/gtfs-realtime/alerts.pb?operatorIds=46",
+      "trip_update": "https://bct.tmix.se/gtfs-realtime/tripupdates.pb?operatorIds=46",
+      "vehicle_positions": "https://bct.tmix.se/gtfs-realtime/vehicleupdates.pb?operatorIds=46"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=46"
+    }
+  },
+  "bc_transit_kelowna": {
+    "name": "BC Transit (Kelowna)",
+    "disclaimer": "https://www.bctransit.com/open-data/terms-of-use",
+    "realtime_feeds": {
+      "alerts": "https://bct.tmix.se/gtfs-realtime/alerts.pb?operatorIds=47",
+      "trip_update": "https://bct.tmix.se/gtfs-realtime/tripupdates.pb?operatorIds=47",
+      "vehicle_positions": "https://bct.tmix.se/gtfs-realtime/vehicleupdates.pb?operatorIds=47"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=47"
+    }
+  },
+  "bc_transit_nanaimo": {
+    "name": "BC Transit (Nanaimo)",
+    "disclaimer": "https://www.bctransit.com/open-data/terms-of-use",
+    "realtime_feeds": {
+      "alerts": "https://bct.tmix.se/gtfs-realtime/alerts.pb?operatorIds=41",
+      "trip_update": "https://bct.tmix.se/gtfs-realtime/tripupdates.pb?operatorIds=41",
+      "vehicle_positions": "https://bct.tmix.se/gtfs-realtime/vehicleupdates.pb?operatorIds=41"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=41"
+    }
+  },
+  "bc_transit_victoria": {
+    "name": "BC Transit (Victoria)",
+    "disclaimer": "https://www.bctransit.com/open-data/terms-of-use",
+    "realtime_feeds": {
+      "alerts": "https://bct.tmix.se/gtfs-realtime/alerts.pb?operatorIds=48",
+      "trip_update": "https://bct.tmix.se/gtfs-realtime/tripupdates.pb?operatorIds=48",
+      "vehicle_positions": "https://bct.tmix.se/gtfs-realtime/vehicleupdates.pb?operatorIds=48"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=48"
+    }
+  },
   "boston_mbta": {
     "name": "Boston MBTA",
     "realtime_feeds": {
@@ -21,6 +99,32 @@
     "requires_auth_header": false,
     "static_feeds": {
       "regular": "https://cdn.mbta.com/MBTA_GTFS.zip"
+    }
+  },
+  "brampton_transit": {
+    "name": "Brampton Transit",
+    "disclaimer": "https://brampton.maps.arcgis.com/home/item.html?id=a355aabd5a8c490186bdce559c9c75fb",
+    "realtime_feeds": {
+      "alerts": "https://gtfs-rt-merge.prod.bt-cadavl.com/BramptonTransit/GTFS/merged_Alert.pb",
+      "trip_update": "https://gtfs-rt-merge.prod.bt-cadavl.com/BramptonTransit/GTFS/merged_TripUpdate.pb",
+      "vehicle_positions": "https://gtfs-rt-merge.prod.bt-cadavl.com/BramptonTransit/GTFS/merged_VehiclePosition.pb"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://www.arcgis.com/sharing/rest/content/items/a355aabd5a8c490186bdce559c9c75fb/data"
+    }
+  },
+  "burlington_transit": {
+    "name": "Burlington Transit",
+    "disclaimer": "https://opendata.burlington.ca/opendata-terms-of-use/City%20of%20Burlington%20-%20Open%20Data%20Terms%20of%20Use.pdf",
+    "realtime_feeds": {
+      "alerts": "http://opendata.burlington.ca/gtfs-rt/GTFS_ServiceAlerts.pb",
+      "trip_update": "http://opendata.burlington.ca/gtfs-rt/GTFS_TripUpdates.pb",
+      "vehicle_positions": "http://opendata.burlington.ca/gtfs-rt/GTFS_VehiclePositions.pb"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://opendata.burlington.ca/gtfs-rt/GTFS_Data.zip"
     }
   },
   "calgary_transit": {
@@ -84,6 +188,32 @@
       "regular": "https://www.rtd-denver.com/files/gtfs/google_transit.zip"
     }
   },
+  "durham_drt": {
+    "name": "Durham Region Transit",
+    "disclaimer": "https://www.durham.ca/en/regional-government/resources/Documents/OpenDataLicenceAgreement.pdf",
+    "realtime_feeds": {
+      "alerts": "https://maps.durham.ca/OpenDataGTFS/alerts.pb",
+      "trip_update": "https://drtonline.durhamregiontransit.com/gtfsrealtime/TripUpdates",
+      "vehicle_positions": "https://drtonline.durhamregiontransit.com/gtfsrealtime/VehiclePositions"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://maps.durham.ca/OpenDataGTFS/GTFS_Durham_TXT.zip"
+    }
+  },
+  "edmonton_ets": {
+    "name": "Edmonton Transit Service",
+    "disclaimer": "https://www.edmonton.ca/sites/default/files/public-files/assets/Web-version2.1-OpenDataAgreement.pdf",
+    "realtime_feeds": {
+      "alerts": "http://gtfs.edmonton.ca/TMGTFSRealTimeWebService/Alert/Alerts.pb",
+      "trip_update": "http://gtfs.edmonton.ca/TMGTFSRealTimeWebService/TripUpdate/TripUpdates.pb",
+      "vehicle_positions": "http://gtfs.edmonton.ca/TMGTFSRealTimeWebService/Vehicle/VehiclePositions.pb"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://gtfs.edmonton.ca/TMGTFSRealTimeWebService/GTFS/gtfs.zip"
+    }
+  },
   "exo_quebec": {
     "name": "Exo (Quebec / Montreal)",
     "auth_hint": "Ocp-Apim-Subscription-Key: [Subscription Key]",
@@ -110,6 +240,45 @@
       "regular": "https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip"
     }
   },
+  "guelph_transit": {
+    "name": "Guelph Transit",
+    "disclaimer": "https://explore.guelph.ca/pages/open-data-license",
+    "realtime_feeds": {
+      "alerts": "https://glphprdtmgtfs.glphtrpcloud.com/tmgtfsrealtimewebservice/alert/alerts.pb",
+      "trip_update": "https://glphprdtmgtfs.glphtrpcloud.com/tmgtfsrealtimewebservice/tripupdate/tripupdates.pb",
+      "vehicle_positions": "https://glphprdtmgtfs.glphtrpcloud.com/tmgtfsrealtimewebservice/vehicle/vehiclepositions.pb"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://gismaps.guelph.ca/Pages/GTFS/google_transit.zip"
+    }
+  },
+  "halifax_transit": {
+    "name": "Halifax Transit",
+    "disclaimer": "https://data-hrm.hub.arcgis.com/pages/open-data-licence",
+    "realtime_feeds": {
+      "alerts": "https://gtfs.halifax.ca/realtime/Alert/Alerts.pb",
+      "trip_update": "https://gtfs.halifax.ca/realtime/TripUpdate/TripUpdates.pb",
+      "vehicle_positions": "https://gtfs.halifax.ca/realtime/Vehicle/VehiclePositions.pb"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://gtfs.halifax.ca/static/google_transit.zip"
+    }
+  },
+  "hamilton_hsr": {
+    "name": "Hamilton Street Railway (HSR)",
+    "disclaimer": "https://www.hamilton.ca/city-council/data-maps/open-data/open-data-licence-terms-and-conditions",
+    "realtime_feeds": {
+      "alerts": "https://opendata.hamilton.ca/GTFS-RT/GTFS_ServiceAlerts.pb",
+      "trip_update": "https://opendata.hamilton.ca/GTFS-RT/GTFS_TripUpdates.pb",
+      "vehicle_positions": "https://opendata.hamilton.ca/GTFS-RT/GTFS_VehiclePositions.pb"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://opendata.hamilton.ca/GTFS-Static/google_transit.zip"
+    }
+  },
   "houston_metro": {
     "name": "Houston METRO",
     "auth_hint": "Ocp-Apim-Subscription-Key: [Subscription Key]",
@@ -120,6 +289,19 @@
     "requires_auth_header": true,
     "static_feeds": {
       "regular": "https://metro.resourcespace.com/pages/download.php?ref=4835&size=&ext=zip&k=&alternative=-1&iaccept=off&usage=-1&usagecomment=&email="
+    }
+  },
+  "kingston_transit": {
+    "name": "Kingston Transit",
+    "disclaimer": "https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf",
+    "realtime_feeds": {
+      "alerts": "https://api.cityofkingston.ca/gtfs-realtime/alerts.pb",
+      "trip_update": "https://api.cityofkingston.ca/gtfs-realtime/tripupdates.pb",
+      "vehicle_positions": "https://api.cityofkingston.ca/gtfs-realtime/vehicleupdates.pb"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://api.cityofkingston.ca/gtfs/gtfs.zip"
     }
   },
   "la_metro": {
@@ -135,6 +317,19 @@
       "rail": "https://gitlab.com/LACMTA/gtfs_rail/raw/master/gtfs_rail.zip"
     }
   },
+  "london_ltc": {
+    "name": "London Transit Commission",
+    "disclaimer": "https://www.londontransit.ca/open-data/ltcs-open-data-terms-of-use/",
+    "realtime_feeds": {
+      "alerts": "http://gtfs.ltconline.ca/Alert/Alerts.pb",
+      "trip_update": "http://gtfs.ltconline.ca/TripUpdate/TripUpdates.pb",
+      "vehicle_positions": "http://gtfs.ltconline.ca/Vehicle/VehiclePositions.pb"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "http://www.londontransit.ca/gtfsfeed/google_transit.zip"
+    }
+  },
   "marta": {
     "name": "MARTA (Atlanta, GA)",
     "disclaimer": "https://itsmarta.com/app-developer-resources.aspx",
@@ -145,6 +340,18 @@
     "requires_auth_header": false,
     "static_feeds": {
       "schedule": "https://itsmarta.com/google_transit_feed/google_transit.zip"
+    }
+  },
+  "mississauga_miway": {
+    "name": "MiWay (Mississauga)",
+    "disclaimer": "https://www.mississauga.ca/miway-transit/developer-download/",
+    "realtime_feeds": {
+      "trip_update": "https://www.miapp.ca/GTFS_RT/TripUpdate/TripUpdates.pb",
+      "vehicle_positions": "https://www.miapp.ca/GTFS_RT/Vehicle/VehiclePositions.pb"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://www.miapp.ca/GTFS/google_transit.zip"
     }
   },
   "mta_marc_train": {
@@ -271,6 +478,17 @@
       "regular": "https://developer.trimet.org/schedule/gtfs.zip"
     }
   },
+  "regina_transit": {
+    "name": "Regina Transit",
+    "disclaimer": "https://open.regina.ca/pages/terms-of-use",
+    "realtime_feeds": {
+      "alerts": "https://transitlive.com/gtfs-rt/alerts.pb"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://opengis.regina.ca/reginagtfs/google_transit.zip"
+    }
+  },
   "renfe": {
     "name": "Renfe - España",
     "disclaimer": "Información Legal https://data.renfe.com/legal",
@@ -282,6 +500,19 @@
     "static_feeds": {
       "commuter_rail": "https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip",
       "intercity_and_hst_rail": "https://ssl.renfe.com/gtransit/Fichero_AV_LD/google_transit.zip"
+    }
+  },
+  "saskatoon_transit": {
+    "name": "Saskatoon Transit",
+    "disclaimer": "https://www.saskatoon.ca/services-residents/connect-your-city/open-data",
+    "realtime_feeds": {
+      "alerts": "https://saskprdtmgtfs.sasktrpcloud.com/TMGTFSRealTimeWebService/Alert/Alerts.pb",
+      "trip_update": "https://saskprdtmgtfs.sasktrpcloud.com/TMGTFSRealTimeWebService/TripUpdate/TripUpdates.pb",
+      "vehicle_positions": "https://saskprdtmgtfs.sasktrpcloud.com/TMGTFSRealTimeWebService/Vehicle/VehiclePositions.pb"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://apps5.saskatoon.ca/data/gtfs/google_transit.zip"
     }
   },
   "seq_translink": {
@@ -317,6 +548,19 @@
     "requires_auth_header": false,
     "static_feeds": {
       "latest": "https://gtfs.start.cadavl.com/START/GTFS/GTFS_START.zip"
+    }
+  },
+  "sudbury_gova": {
+    "name": "GOVA Transit (Greater Sudbury)",
+    "disclaimer": "http://www.greatersudbury.ca/inside-city-hall/open-data/licence/",
+    "realtime_feeds": {
+      "alerts": "https://sudbury.tmix.se/gtfs-realtime/alerts.pb",
+      "trip_update": "https://sudbury.tmix.se/gtfs-realtime/tripupdates.pb",
+      "vehicle_positions": "https://sudbury.tmix.se/gtfs-realtime/vehiclepositions.pb"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://sudbury.tmix.se/gtfs/gtfs.zip"
     }
   },
   "sydney_buses": {
@@ -448,6 +692,33 @@
       "public_transit_for_realtime_sydneytrains": "https://api.transport.nsw.gov.au/v1/gtfs/schedule/sydneytrains"
     }
   },
+  "thunder_bay_transit": {
+    "name": "Thunder Bay Transit",
+    "disclaimer": "https://thunderbay.ca/en/city-services/developers---open-data.aspx",
+    "realtime_feeds": {
+      "alerts": "http://api.nextlift.ca/gtfs-realtime/alerts.pb",
+      "trip_update": "http://api.nextlift.ca/gtfs-realtime/tripupdates.pb",
+      "vehicle_positions": "http://api.nextlift.ca/gtfs-realtime/vehicleupdates.pb"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "http://api.nextlift.ca/gtfs.zip"
+    }
+  },
+  "toronto_ttc": {
+    "name": "Toronto Transit Commission (TTC)",
+    "disclaimer": "https://open.toronto.ca/dataset/ttc-bustime-real-time-next-vehicle-arrival-nvas/",
+    "realtime_feeds": {
+      "alerts": "https://bustime.ttc.ca/gtfsrt/alerts",
+      "trip_update": "https://bustime.ttc.ca/gtfsrt/trips",
+      "vehicle_positions": "https://bustime.ttc.ca/gtfsrt/vehicles"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "full_system_incl_subway": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/7795b45e-e65a-4465-81fc-c36b9dfff169/resource/cfb6b2b8-6191-41e3-bda1-b175c51148cb/download/TTC%20Routes%20and%20Schedules%20Data.zip",
+      "regular": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/bd4809dd-e289-4de8-bbde-c5c00dafbf4f/resource/28514055-d011-4ed7-8bb0-97961dfe2b66/download/SurfaceGTFS.zip"
+    }
+  },
   "transport_victoria": {
     "name": "Transport Victoria (Open Data)",
     "auth_hint": "KeyId: [API Key]",
@@ -496,6 +767,22 @@
     },
     "static_feeds": {
       "regular": "https://api.wmata.com/gtfs/rail-gtfs-static.zip"
+    }
+  },
+  "waterloo_grt": {
+    "name": "Grand River Transit (Waterloo Region) – bus and ION light rail",
+    "disclaimer": "https://www.regionofwaterloo.ca/en/regional-government/open-data.aspx",
+    "realtime_feeds": {
+      "alerts": "https://webapps.regionofwaterloo.ca/api/grt-routes/api/alerts",
+      "trip_update_bus": "https://webapps.regionofwaterloo.ca/api/grt-routes/api/tripupdates/1",
+      "trip_update_lrt": "https://webapps.regionofwaterloo.ca/api/grt-routes/api/tripupdates/2",
+      "vehicle_positions_bus": "https://webapps.regionofwaterloo.ca/api/grt-routes/api/vehiclepositions/1",
+      "vehicle_positions_lrt": "https://webapps.regionofwaterloo.ca/api/grt-routes/api/vehiclepositions/2"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "bus": "https://webapps.regionofwaterloo.ca/api/grt-routes/api/staticfeeds/1",
+      "lrt": "https://webapps.regionofwaterloo.ca/api/grt-routes/api/staticfeeds/2"
     }
   },
   "wego_nashville": {
