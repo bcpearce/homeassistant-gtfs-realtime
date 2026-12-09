@@ -1,5 +1,6 @@
 """Test Config Flow."""
 
+from typing import cast
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -90,7 +91,7 @@ async def test_step_user(flow: GtfsRealtimeConfigFlow) -> None:
     assert result["type"] == FlowResultType.FORM
     assert result["errors"] == {}
     # check feeds were acquired
-    GtfsRealtimeConfigFlow._get_feeds.assert_called()  # pylint: disable=protected-access  # ty:ignore[unresolved-attribute]
+    cast(AsyncMock, GtfsRealtimeConfigFlow._get_feeds).assert_called()
 
 
 async def test_step_user_get_local_feeds() -> None:
@@ -117,6 +118,7 @@ async def test_user_step_get_feeds_fails() -> None:
     with patch.object(GtfsRealtimeConfigFlow, "_get_feeds", side_effect=HTTPNotFound()):
         flow = GtfsRealtimeConfigFlow()
         result: ConfigFlowResult = await flow.async_step_user(None)
+        assert result["errors"] is not None
         assert "base" in result["errors"]
         assert result["type"] == FlowResultType.FORM
         assert result["step_id"] == "user"
@@ -278,6 +280,7 @@ async def test_step_reconfigure(
         assert result["reason"] == "reconfigure_successful"
         entry = hass.config_entries.async_get_entry(entry_v2_full.entry_id)
         await hass.async_block_till_done()
+        assert entry is not None
 
         assert (
             entry.data[CONF_STATIC_SOURCES_UPDATE_FREQUENCY][

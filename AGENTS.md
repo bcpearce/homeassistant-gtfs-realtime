@@ -15,7 +15,7 @@ It uses a standard layout where the source code is kept in a custom_components f
 - **Virtual Env:** `source .venv/bin/activate`
 - **Dev Server:** `python -m homeassisant` (activate virtual env first)
 - **Test:** `uv run pytest`
-- **Lint & Format:** `pre-commit run` 
+- **Lint & Format:** Use `pre-commit run` or `prek run`. Do not run `ruff` directly; use the hook runner for all linting and formatting, including when checking changed files. Do not list specific files in `prek run` calls and rely on the command defaults.
 - **Pre-commit Hook:** `pre-commit install` (runs automatically on new commit)
 
 ## Project Structure 

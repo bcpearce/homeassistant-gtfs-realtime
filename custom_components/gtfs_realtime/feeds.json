@@ -23,6 +23,19 @@
       "regular": "https://cdn.mbta.com/MBTA_GTFS.zip"
     }
   },
+  "calgary_transit": {
+    "name": "Calgary Transit",
+    "disclaimer": "https://data.calgary.ca/Transportation-Transit/Calgary-Transit-Realtime-Vehicle-Positions-GTFS-RT/am7c-qe3u/about_data",
+    "realtime_feeds": {
+      "alerts": "https://data.calgary.ca/download/jhgn-ynqj/application%2Foctet-stream",
+      "trip_update": "https://data.calgary.ca/download/gs4m-mdc2/application%2Foctet-stream",
+      "vehicle_positions": "https://data.calgary.ca/download/am7c-qe3u/application%2Foctet-stream"
+    },
+    "requires_auth_header": false,
+    "static_feeds": {
+      "regular": "https://data.calgary.ca/download/npk7-z3bj/application%2Fzip"
+    }
+  },
   "chicago_metra": {
     "name": "Chicago Metra",
     "auth_hint": "Bearer: [insert key here]",

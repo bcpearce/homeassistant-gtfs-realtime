@@ -19,6 +19,7 @@ from homeassistant.core import (
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.util.json import JsonObjectType, JsonValueType
 
 from .const import (
     CONF_AUTH_HEADER,
@@ -144,13 +145,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     def handle_generate_arrival_board(call: ServiceCall) -> ServiceResponse:
         """Handle Generate Arrival Board service call"""
         device_id: str = call.data["device_id"]
-        output = {}
+        output: JsonObjectType = {}
         output["type"] = "vertical-stack"
         device_reg = dr.async_get(call.hass)
         device = device_reg.async_get(device_id)
         if device:
             device_name = device.name_by_user if device.name_by_user else device.name
-            output["cards"] = [
+            cards: list[JsonValueType] = [
                 {
                     "type": "heading",
                     "icon": "mdi:train-bus",
@@ -158,29 +159,29 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                     "heading": device_name,
                 }
             ]
+            output["cards"] = cards
             entity_reg = er.async_get(call.hass)
             entries = er.async_entries_for_device(entity_reg, device_id)
 
             for id, name in [(entry.entity_id, entry.name) for entry in entries]:
-                output["cards"].append(
-                    {
-                        "type": "conditional",
-                        "conditions": [
-                            {
-                                "condition": "state",
-                                "entity": id,
-                                "state_not": ["unknown", "undefined"],
-                            }
-                        ],
-                        "card": {
-                            "type": "tile",
+                card: JsonObjectType = {
+                    "type": "conditional",
+                    "conditions": [
+                        {
+                            "condition": "state",
                             "entity": id,
-                            "name": name or "",
-                            "show_entity_picture": call.data["show_entity_picture"],
-                            "state_content": ["state", "destination"],
-                        },
-                    }
-                )
+                            "state_not": ["unknown", "undefined"],
+                        }
+                    ],
+                    "card": {
+                        "type": "tile",
+                        "entity": id,
+                        "name": name or "",
+                        "show_entity_picture": call.data["show_entity_picture"],
+                        "state_content": ["state", "destination"],
+                    },
+                }
+                cards.append(card)
 
         return output
 
