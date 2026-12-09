@@ -100,16 +100,26 @@ def _html_report(
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css">
     <style>
       :root {{ color-scheme: light dark; }}
+      main.container {{ padding-bottom: 5rem; }}
+      .report-header {{ display: flex; align-items: center; justify-content: space-between; gap: 1rem; }}
       .brand {{ display: flex; align-items: center; gap: 1rem; }}
+      .brand h1 {{ margin-bottom: 0; }}
       .brand-logo {{ width: 5rem; height: auto; }}
-      .project-badges {{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }}
-      .project-badges img {{ display: block; height: 2rem; width: auto; }}
+      .project-footer {{ position: fixed; right: 0; bottom: 0; left: 0; z-index: 10; padding: 0.5rem 1rem; border-top: 1px solid var(--muted-border-color); background-color: var(--pico-background-color, Canvas); }}
+      .project-badges {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem; margin: 0; }}
+      .project-badges img {{ display: block; height: 1.5rem; width: auto; }}
       #theme-toggle {{ width: 3rem; height: 3rem; padding: 0; border-radius: 50%; display: grid; place-items: center; }}
       #theme-toggle .mdi {{ font-size: 1.5rem; line-height: 1; }}
       th button {{ all: unset; cursor: pointer; font-weight: bold; }}
+      .sort-indicator {{ margin-left: 0.25rem; font-size: 1rem; }}
       th button:focus-visible {{ outline: 2px solid currentColor; }}
       #result-count {{ margin-bottom: 0.5rem; }}
       @media (max-width: 640px) {{
+        .report-header {{ gap: 0.5rem; }}
+        .brand {{ gap: 0.5rem; }}
+        .brand-logo {{ width: 3.25rem; }}
+        .brand h1 {{ font-size: clamp(1.1rem, 4vw, 1.5rem); }}
+        #theme-toggle {{ width: 2.75rem; height: 2.75rem; flex: 0 0 2.75rem; }}
         table thead {{
           position: absolute;
           width: 1px;
@@ -140,7 +150,7 @@ def _html_report(
   </head>
   <body>
     <main class="container">
-      <header>
+      <header class="report-header">
         <div class="brand">
           <img class="brand-logo" src="data:image/svg+xml;base64,{logo_data}" alt="GTFS Realtime for Home Assistant">
           <h1>Feed Compatibility</h1>
@@ -170,10 +180,10 @@ def _html_report(
         <table>
           <thead>
             <tr>
-              <th scope="col" aria-sort="none"><button type="button" data-sort="0">Feed ID</button></th>
-              <th scope="col" aria-sort="none"><button type="button" data-sort="1">Name</button></th>
-              <th scope="col" aria-sort="none"><button type="button" data-sort="2">Status</button></th>
-              <th scope="col" aria-sort="none"><button type="button" data-sort="3">Details</button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-sort="0">Feed ID <span class="mdi mdi-unfold-more-horizontal sort-indicator" aria-hidden="true"></span></button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-sort="1">Name <span class="mdi mdi-unfold-more-horizontal sort-indicator" aria-hidden="true"></span></button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-sort="2">Status <span class="mdi mdi-unfold-more-horizontal sort-indicator" aria-hidden="true"></span></button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-sort="3">Details <span class="mdi mdi-unfold-more-horizontal sort-indicator" aria-hidden="true"></span></button></th>
             </tr>
           </thead>
           <tbody>
@@ -181,7 +191,7 @@ def _html_report(
           </tbody>
         </table>
       </figure>
-      <footer>
+      <footer class="project-footer">
         <nav class="project-badges" aria-label="Project links">
           <a href="https://github.com/bcpearce/homeassistant-gtfs-realtime">
             <img src="https://img.shields.io/badge/GitHub-Repository-181717?logo=github&logoColor=white" alt="GitHub repository">
@@ -206,6 +216,7 @@ def _html_report(
         light: "mdi-white-balance-sunny",
         dark: "mdi-weather-night"
       }};
+      const sortButtons = document.querySelectorAll("th button[data-sort]");
       let themeMode = "auto";
 
       function filterRows() {{
@@ -224,13 +235,25 @@ def _html_report(
       search.addEventListener("input", filterRows);
       statusFilter.addEventListener("change", filterRows);
 
-      document.querySelectorAll("th button[data-sort]").forEach((button) => {{
+      sortButtons.forEach((button) => {{
         button.addEventListener("click", () => {{
           const column = Number(button.dataset.sort);
           const heading = button.closest("th");
           const ascending = heading.getAttribute("aria-sort") !== "ascending";
           document.querySelectorAll("thead th").forEach((th) => th.setAttribute("aria-sort", "none"));
           heading.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+          sortButtons.forEach((sortButton) => {{
+            const sortHeading = sortButton.closest("th");
+            const indicator = sortButton.querySelector(".sort-indicator");
+            let icon = "mdi-unfold-more-horizontal";
+            if (sortButton === button) {{
+              icon = ascending ? "mdi-arrow-up" : "mdi-arrow-down";
+            }}
+            indicator.className = `mdi ${{icon}} sort-indicator`;
+            if (sortButton !== button) {{
+              sortHeading.setAttribute("aria-sort", "none");
+            }}
+          }});
           rows.sort((a, b) => {{
             const comparison = a.cells[column].textContent.trim().localeCompare(
               b.cells[column].textContent.trim(),

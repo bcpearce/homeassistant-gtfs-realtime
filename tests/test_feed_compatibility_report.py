@@ -51,6 +51,14 @@ def test_html_report_is_escaped_and_includes_interactive_filters() -> None:
     assert "mdi-theme-light-dark" in report
     assert "mdi-white-balance-sunny" in report
     assert "mdi-weather-night" in report
+    assert 'class="report-header"' in report
+    assert "justify-content: space-between" in report
+    assert 'class="project-footer"' in report
+    assert "position: fixed" in report
+    assert "background-color: var(--pico-background-color, Canvas)" in report
+    assert ".project-badges img { display: block; height: 1.5rem;" in report
+    assert 'class="mdi mdi-unfold-more-horizontal sort-indicator"' in report
+    assert 'icon = ascending ? "mdi-arrow-up" : "mdi-arrow-down"' in report
     assert 'id="feed-search"' in report
     assert 'id="status-filter"' in report
     assert 'data-sort="3"' in report
