@@ -20,7 +20,8 @@ dev = [
   "coverage-badge>=1.1.2",
   "pre-commit>=4.5.1",
   "pytest-homeassistant-custom-component>=0.13.316",
-  "ruff>=0.15.2",
+  "ruff>=0.17.6",
+  "ty>=1.1.0",
 ]
 
 [tool.hatch.build.targets.wheel]
