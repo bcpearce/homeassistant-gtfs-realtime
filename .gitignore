@@ -190,3 +190,6 @@ custom_components/gtfs_realtime/user_feeds.json
 
 # Installed NPM packages
 node_modules/
+
+# Cloudflare
+.wrangler/

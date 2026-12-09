@@ -56,3 +56,14 @@ jobs:
           name: feed-compatibility-report
           path: feed-compatibility.html
           if-no-files-found: error
+      - name: "Prepare Cloudflare Pages Content"
+        run: |
+          mkdir -p dist
+          cp feed-compatibility.html dist/index.html
+      - name: "Deploy to Cloudflare Pages"
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT }} --branch=${{ github.ref_name }}

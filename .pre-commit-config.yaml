@@ -49,6 +49,11 @@ repos:
     rev: 0.12.5
     hooks:
       - id: uv-lock
+  - repo: https://github.com/mongodb/kingfisher
+    rev: v2.22.0
+    hooks:
+      - id: kingfisher-auto-files
+        args: [--no-validate, --redact, ""]
   - repo: local
     hooks:
       - id: check_version
