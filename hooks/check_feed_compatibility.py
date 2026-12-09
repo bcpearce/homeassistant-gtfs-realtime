@@ -4,7 +4,6 @@
 import argparse
 import asyncio
 import base64
-import html
 import json
 import re
 import sys
@@ -16,6 +15,7 @@ from typing import Any
 from aiohttp import ClientResponseError, ClientSession
 from gtfs_station_stop.feed_subject import FeedSubject
 from gtfs_station_stop.schedule import async_build_schedule
+from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from tqdm.asyncio import tqdm
 
 REPORT_FORMATS = ["md", "dict"]
@@ -28,6 +28,11 @@ STATUS_DICT = {
 }
 
 URL_PARAM_PLACEHOLDERS = {"[ApiKey]": "{0}", "[appID]": "{0}"}
+REPORT_TEMPLATE_ENV = Environment(
+    loader=FileSystemLoader(Path(__file__).resolve().parent / "templates"),
+    autoescape=select_autoescape(("html",)),
+    undefined=StrictUndefined,
+)
 
 
 def _markdown_cell(value: str) -> str:
@@ -67,225 +72,27 @@ def _html_report(
     """Format feed results as a searchable, sortable static HTML report."""
     logo_path = Path(__file__).resolve().parent.parent / "resources" / "logo.svg"
     logo_data = base64.b64encode(logo_path.read_bytes()).decode("ascii")
+    feed_rows = [
+        {
+            "feed_id": feed_id,
+            "name": str(feeds[feed_id]["name"]),
+            "status": status,
+            "notice": notice,
+            "status_icon": STATUS_DICT.get(status, "❔"),
+            "notice_icon": STATUS_DICT.get(notice, ""),
+        }
+        for feed_id, (status, notice) in results.items()
+    ]
     generated_at = datetime.now(UTC)
     last_updated = generated_at.strftime("%Y-%m-%d %H:%M UTC")
     last_updated_iso = generated_at.isoformat(timespec="seconds").replace("+00:00", "Z")
-    rows = []
-    for feed_id, (status, notice) in results.items():
-        rows.append(
-            '<tr data-status="{}">'
-            '<td data-label="Feed ID">{}</td>'
-            '<td data-label="Name">{}</td>'
-            '<td data-label="Status">{} {}</td>'
-            '<td data-label="Details">{} {}</td>'
-            "</tr>".format(
-                html.escape(status, quote=True),
-                html.escape(feed_id),
-                html.escape(str(feeds[feed_id]["name"])),
-                html.escape(STATUS_DICT.get(status, "❔")),
-                html.escape(status),
-                html.escape(STATUS_DICT.get(notice, "")),
-                html.escape(notice) or "—",
-            )
-        )
-    body_rows = "\n".join(rows)
-    return f"""<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
-    <title>Feed Compatibility</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css">
-    <style>
-      :root {{ color-scheme: light dark; }}
-      main.container {{ padding-bottom: 5rem; }}
-      .report-header {{ display: flex; align-items: center; justify-content: space-between; gap: 1rem; }}
-      .brand {{ display: flex; align-items: center; gap: 1rem; }}
-      .brand h1 {{ margin-bottom: 0; }}
-      .brand-logo {{ width: 5rem; height: auto; }}
-      .project-footer {{ position: fixed; right: 0; bottom: 0; left: 0; z-index: 10; padding: 0.5rem 1rem; border-top: 1px solid var(--muted-border-color); background-color: var(--pico-background-color, Canvas); }}
-      .project-badges {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem; margin: 0; }}
-      .project-badges img {{ display: block; height: 1.5rem; width: auto; }}
-      #theme-toggle {{ width: 3rem; height: 3rem; padding: 0; border-radius: 50%; display: grid; place-items: center; }}
-      #theme-toggle .mdi {{ font-size: 1.5rem; line-height: 1; }}
-      th button {{ all: unset; cursor: pointer; font-weight: bold; }}
-      .sort-indicator {{ margin-left: 0.25rem; font-size: 1rem; }}
-      th button:focus-visible {{ outline: 2px solid currentColor; }}
-      #result-count {{ margin-bottom: 0.5rem; }}
-      @media (max-width: 640px) {{
-        .report-header {{ gap: 0.5rem; }}
-        .brand {{ gap: 0.5rem; }}
-        .brand-logo {{ width: 3.25rem; }}
-        .brand h1 {{ font-size: clamp(1.1rem, 4vw, 1.5rem); }}
-        #theme-toggle {{ width: 2.75rem; height: 2.75rem; flex: 0 0 2.75rem; }}
-        table thead {{
-          position: absolute;
-          width: 1px;
-          height: 1px;
-          padding: 0;
-          overflow: hidden;
-          clip: rect(0, 0, 0, 0);
-          white-space: nowrap;
-          clip-path: inset(50%);
-        }}
-        table, tbody, tr, td {{ display: block; width: 100%; }}
-        tbody tr {{
-          margin-bottom: 1rem;
-          padding: 0.5rem;
-          border: 1px solid var(--muted-border-color);
-          border-radius: var(--border-radius);
-        }}
-        tbody td {{
-          display: grid;
-          grid-template-columns: minmax(6rem, 32%) 1fr;
-          gap: 0.75rem;
-          padding: 0.4rem;
-          border: 0;
-        }}
-        tbody td::before {{ content: attr(data-label); font-weight: bold; }}
-      }}
-    </style>
-  </head>
-  <body>
-    <main class="container">
-      <header class="report-header">
-        <div class="brand">
-          <img class="brand-logo" src="data:image/svg+xml;base64,{logo_data}" alt="GTFS Realtime for Home Assistant">
-          <h1>Feed Compatibility</h1>
-        </div>
-        <button id="theme-toggle" class="outline secondary" type="button" title="Toggle light/dark/auto" aria-label="Toggle light/dark/auto">
-          <span class="mdi mdi-theme-light-dark" aria-hidden="true"></span>
-        </button>
-      </header>
-      <p class="last-updated">Last updated: <time datetime="{last_updated_iso}">{last_updated}</time></p>
-      <section aria-label="Feed filters">
-        <div class="grid">
-          <label for="feed-search">Search feeds
-            <input id="feed-search" type="search" placeholder="Search ID, name, status, or details">
-          </label>
-          <label for="status-filter">Filter by status
-            <select id="status-filter">
-              <option value="">All statuses</option>
-              <option value="Success">Success</option>
-              <option value="Failed">Failed</option>
-              <option value="Unsure">Unsure</option>
-            </select>
-          </label>
-        </div>
-        <p id="result-count" aria-live="polite"></p>
-      </section>
-      <figure>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col" aria-sort="none"><button type="button" data-sort="0">Feed ID <span class="mdi mdi-unfold-more-horizontal sort-indicator" aria-hidden="true"></span></button></th>
-              <th scope="col" aria-sort="none"><button type="button" data-sort="1">Name <span class="mdi mdi-unfold-more-horizontal sort-indicator" aria-hidden="true"></span></button></th>
-              <th scope="col" aria-sort="none"><button type="button" data-sort="2">Status <span class="mdi mdi-unfold-more-horizontal sort-indicator" aria-hidden="true"></span></button></th>
-              <th scope="col" aria-sort="none"><button type="button" data-sort="3">Details <span class="mdi mdi-unfold-more-horizontal sort-indicator" aria-hidden="true"></span></button></th>
-            </tr>
-          </thead>
-          <tbody>
-{body_rows}
-          </tbody>
-        </table>
-      </figure>
-      <footer class="project-footer">
-        <nav class="project-badges" aria-label="Project links">
-          <a href="https://github.com/bcpearce/homeassistant-gtfs-realtime">
-            <img src="https://img.shields.io/badge/GitHub-Repository-181717?logo=github&logoColor=white" alt="GitHub repository">
-          </a>
-          <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=bcpearce&amp;repository=homeassistant-gtfs-realtime&amp;category=Integration">
-            <img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open this repository in the Home Assistant Community Store">
-          </a>
-        </nav>
-      </footer>
-    </main>
-    <script>
-      const tableBody = document.querySelector("tbody");
-      const rows = Array.from(tableBody.rows);
-      const search = document.querySelector("#feed-search");
-      const statusFilter = document.querySelector("#status-filter");
-      const resultCount = document.querySelector("#result-count");
-      const themeToggle = document.querySelector("#theme-toggle");
-      const themeIcon = themeToggle.querySelector(".mdi");
-      const themeModes = ["auto", "light", "dark"];
-      const themeIcons = {{
-        auto: "mdi-theme-light-dark",
-        light: "mdi-white-balance-sunny",
-        dark: "mdi-weather-night"
-      }};
-      const sortButtons = document.querySelectorAll("th button[data-sort]");
-      let themeMode = "auto";
-
-      function filterRows() {{
-        const query = search.value.trim().toLocaleLowerCase();
-        const status = statusFilter.value;
-        let visible = 0;
-        for (const row of rows) {{
-          const matches = row.textContent.toLocaleLowerCase().includes(query)
-            && (!status || row.dataset.status === status);
-          row.hidden = !matches;
-          if (matches) visible += 1;
-        }}
-        resultCount.textContent = `Showing ${{visible}} of ${{rows.length}} feeds`;
-      }}
-
-      search.addEventListener("input", filterRows);
-      statusFilter.addEventListener("change", filterRows);
-
-      sortButtons.forEach((button) => {{
-        button.addEventListener("click", () => {{
-          const column = Number(button.dataset.sort);
-          const heading = button.closest("th");
-          const ascending = heading.getAttribute("aria-sort") !== "ascending";
-          document.querySelectorAll("thead th").forEach((th) => th.setAttribute("aria-sort", "none"));
-          heading.setAttribute("aria-sort", ascending ? "ascending" : "descending");
-          sortButtons.forEach((sortButton) => {{
-            const sortHeading = sortButton.closest("th");
-            const indicator = sortButton.querySelector(".sort-indicator");
-            let icon = "mdi-unfold-more-horizontal";
-            if (sortButton === button) {{
-              icon = ascending ? "mdi-arrow-up" : "mdi-arrow-down";
-            }}
-            indicator.className = `mdi ${{icon}} sort-indicator`;
-            if (sortButton !== button) {{
-              sortHeading.setAttribute("aria-sort", "none");
-            }}
-          }});
-          rows.sort((a, b) => {{
-            const comparison = a.cells[column].textContent.trim().localeCompare(
-              b.cells[column].textContent.trim(),
-              undefined,
-              {{ numeric: true, sensitivity: "base" }}
-            );
-            return ascending ? comparison : -comparison;
-          }});
-          rows.forEach((row) => tableBody.append(row));
-        }});
-      }});
-
-      function setThemeMode(mode) {{
-        themeMode = mode;
-        if (mode === "auto") {{
-          document.documentElement.removeAttribute("data-theme");
-        }} else {{
-          document.documentElement.dataset.theme = mode;
-        }}
-        themeIcon.className = `mdi ${{themeIcons[mode]}}`;
-      }}
-
-      themeToggle.addEventListener("click", () => {{
-        const nextMode = (themeModes.indexOf(themeMode) + 1) % themeModes.length;
-        setThemeMode(themeModes[nextMode]);
-      }});
-
-      filterRows();
-    </script>
-  </body>
-</html>
-"""
+    template = REPORT_TEMPLATE_ENV.get_template("feed_compatibility.html")
+    return template.render(
+        feed_rows=feed_rows,
+        last_updated=last_updated,
+        last_updated_iso=last_updated_iso,
+        logo_data=logo_data,
+    )
 
 
 def _repr_without_query(e: ClientResponseError) -> str:
