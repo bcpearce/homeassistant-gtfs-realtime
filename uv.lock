@@ -2232,6 +2232,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "coverage-badge" },
+    { name = "jinja2" },
     { name = "pre-commit" },
     { name = "pytest-homeassistant-custom-component", version = "0.13.316", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.14.2'" },
     { name = "pytest-homeassistant-custom-component", version = "0.13.375", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.14.2'" },
@@ -2248,6 +2249,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "coverage-badge", specifier = ">=1.1.2" },
+    { name = "jinja2", specifier = ">=3.1.6" },
     { name = "pre-commit", specifier = ">=4.5.1" },
     { name = "pytest-homeassistant-custom-component", specifier = ">=0.13.316" },
     { name = "ruff", specifier = ">=0.17.6" },

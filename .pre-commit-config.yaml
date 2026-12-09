@@ -49,6 +49,11 @@ repos:
     rev: 0.13.12
     hooks:
       - id: uv-lock
+  - repo: https://github.com/mongodb/kingfisher
+    rev: v2.22.0
+    hooks:
+      - id: kingfisher-auto-files
+        args: [--no-validate, --redact, ""]
   - repo: https://github.com/astral-sh/ty-pre-commit
     rev: v1.1.0  # Check the repository releases for the latest tag
     hooks:

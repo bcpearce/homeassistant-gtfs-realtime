@@ -3,9 +3,11 @@
 
 import argparse
 import asyncio
+import base64
 import json
 import re
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from pprint import pprint
 from typing import Any
@@ -13,6 +15,7 @@ from typing import Any
 from aiohttp import ClientResponseError, ClientSession
 from gtfs_station_stop.feed_subject import FeedSubject
 from gtfs_station_stop.schedule import async_build_schedule
+from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from tqdm.asyncio import tqdm
 
 REPORT_FORMATS = ["md", "dict"]
@@ -25,6 +28,71 @@ STATUS_DICT = {
 }
 
 URL_PARAM_PLACEHOLDERS = {"[ApiKey]": "{0}", "[appID]": "{0}"}
+REPORT_TEMPLATE_ENV = Environment(
+    loader=FileSystemLoader(Path(__file__).resolve().parent / "templates"),
+    autoescape=select_autoescape(("html",)),
+    undefined=StrictUndefined,
+)
+
+
+def _markdown_cell(value: str) -> str:
+    """Escape a value for a Markdown table cell."""
+    return value.replace("|", r"\|").replace("\r\n", "<br>").replace("\n", "<br>")
+
+
+def _markdown_report(
+    feeds: dict[str, dict[str, Any]], results: dict[str, tuple[str, str]]
+) -> str:
+    """Format feed results as a GitHub Actions summary."""
+    lines = [
+        "# Feed Compatibility",
+        "",
+        "| Feed ID | Name | Status | Details |",
+        "| ------- | ---- | ------ | ------- |",
+    ]
+    for feed_id, (status, notice) in results.items():
+        lines.append(
+            "| "
+            + " | ".join(
+                (
+                    _markdown_cell(feed_id),
+                    _markdown_cell(str(feeds[feed_id]["name"])),
+                    _markdown_cell(f"{STATUS_DICT.get(status, '❔')} {status}").strip(),
+                    _markdown_cell(f"{STATUS_DICT.get(notice, '')} {notice}").strip(),
+                )
+            )
+            + " |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def _html_report(
+    feeds: dict[str, dict[str, Any]], results: dict[str, tuple[str, str]]
+) -> str:
+    """Format feed results as a searchable, sortable static HTML report."""
+    logo_path = Path(__file__).resolve().parent.parent / "resources" / "logo.svg"
+    logo_data = base64.b64encode(logo_path.read_bytes()).decode("ascii")
+    feed_rows = [
+        {
+            "feed_id": feed_id,
+            "name": str(feeds[feed_id]["name"]),
+            "status": status,
+            "notice": notice,
+            "status_icon": STATUS_DICT.get(status, "❔"),
+            "notice_icon": STATUS_DICT.get(notice, ""),
+        }
+        for feed_id, (status, notice) in results.items()
+    ]
+    generated_at = datetime.now(UTC)
+    last_updated = generated_at.strftime("%Y-%m-%d %H:%M UTC")
+    last_updated_iso = generated_at.isoformat(timespec="seconds").replace("+00:00", "Z")
+    template = REPORT_TEMPLATE_ENV.get_template("feed_compatibility.html")
+    return template.render(
+        feed_rows=feed_rows,
+        last_updated=last_updated,
+        last_updated_iso=last_updated_iso,
+        logo_data=logo_data,
+    )
 
 
 def _repr_without_query(e: ClientResponseError) -> str:
@@ -121,6 +189,7 @@ async def test_feeds(
     *,
     calls_per_second: float | None = None,
     sleep_between_tasks: float = 0.0,
+    html_output: Path | None = None,
 ) -> dict[str, tuple[str, str]]:
     """Test several feeds and report the valid ones."""
     if output_format not in REPORT_FORMATS:
@@ -164,21 +233,14 @@ async def test_feeds(
     if output_format == "dict":
         pprint(results)
     elif output_format == "md":
-        print("# Feed Compatibility")
-        print()
-        print("| Feed ID | Name | Status | Details |")
-        print("| ------- | ---- | ------ | ------- |")
-        for feed_id, status in results.items():
-            print(
-                f"| {feed_id} | {feeds[feed_id]['name']} | {STATUS_DICT.get(status[0], '❔')} {status[0]} | {STATUS_DICT.get(status[1], '')} {status[1]} |"
-            )
+        print(_markdown_report(feeds, results), end="")
+    if html_output is not None:
+        html_output.write_text(_html_report(feeds, results), encoding="utf-8")
 
     return results
 
 
 if __name__ == "__main__":
-    filePath = Path(sys.argv[1])
-
     parser = argparse.ArgumentParser(
         description="Tool for checking validity of the feeds"
     )
@@ -188,6 +250,11 @@ if __name__ == "__main__":
         "-f",
         help=f"Output format for reporting, {REPORT_FORMATS}",
         default="dict",
+    )
+    parser.add_argument(
+        "--html-output",
+        type=Path,
+        help="Write a static HTML report to this path",
     )
     parser.add_argument(
         "--auth-header",
@@ -236,7 +303,7 @@ if __name__ == "__main__":
         feed_id, url_param = feed_id_to_url_param.split("=")
         params[feed_id] = [url_param.strip()]
 
-    with open(filePath, "rb") as json_f:
+    with open(args.input_file, "rb") as json_f:
         feeds = json.load(json_f)
 
     asyncio.run(
@@ -247,5 +314,6 @@ if __name__ == "__main__":
             params,
             calls_per_second=args.calls_per_second,
             sleep_between_tasks=args.sleep_between_tasks,
+            html_output=args.html_output,
         )
     )
