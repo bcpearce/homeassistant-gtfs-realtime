@@ -4,7 +4,7 @@
 # ---
 # name: test_update[101n_101n_arrival_1-attributes-after-1-minute]
   dict({
-    'destination': 'Stop ID: None',
+    'destination': None,
     <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
     <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '101N (101N) Arrival 1',
     'headsign': '',
@@ -13,10 +13,14 @@
     'location_source': <LocationSource.VEHICLE_POSITION_MESSAGE: 'vehicle_position_message'>,
     'longitude': -75.0,
     'route_color': '',
+    'route_display_name': 'A',
     'route_id': 'A',
+    'route_long_name': None,
+    'route_short_name': None,
     'route_text_color': '',
     'route_type': '',
     <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    'stop_id': '101N',
     'trip_id': 'A1',
     <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTime.MINUTES: 'min'>,
   })
@@ -26,16 +30,20 @@
 # ---
 # name: test_update[101n_101n_arrival_2-attributes-after-1-minute]
   dict({
-    'destination': 'Stop ID: None',
+    'destination': None,
     <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
     <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '101N (101N) Arrival 2',
     'headsign': '',
     <EntityStateAttribute.ICON: 'icon'>: 'mdi:bus-clock',
     'route_color': '',
+    'route_display_name': 'B',
     'route_id': 'B',
+    'route_long_name': None,
+    'route_short_name': None,
     'route_text_color': '',
     'route_type': '',
     <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    'stop_id': '101N',
     'trip_id': 'B1',
     <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTime.MINUTES: 'min'>,
   })
@@ -45,16 +53,20 @@
 # ---
 # name: test_update[101n_101n_arrival_3-attributes-after-1-minute]
   dict({
-    'destination': 'Stop ID: None',
+    'destination': None,
     <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
     <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '101N (101N) Arrival 3',
     'headsign': 'Downtown',
     <EntityStateAttribute.ICON: 'icon'>: 'mdi:subway-variant',
     'route_color': 'FFFFFF',
+    'route_display_name': '123',
     'route_id': '123',
+    'route_long_name': None,
+    'route_short_name': '123',
     'route_text_color': '888888',
     'route_type': 'Subway',
     <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    'stop_id': '101N',
     'trip_id': '123-test',
     <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTime.MINUTES: 'min'>,
   })
@@ -76,16 +88,20 @@
 # ---
 # name: test_update[102s_102s_arrival_1-attributes-after-1-minute]
   dict({
-    'destination': 'Stop ID: None',
+    'destination': None,
     <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
     <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '102S (102S) Arrival 1',
     'headsign': '',
     <EntityStateAttribute.ICON: 'icon'>: 'mdi:bus-clock',
     'route_color': '',
+    'route_display_name': 'X',
     'route_id': 'X',
+    'route_long_name': None,
+    'route_short_name': None,
     'route_text_color': '',
     'route_type': '',
     <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    'stop_id': '102S',
     'trip_id': 'X1',
     <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTime.MINUTES: 'min'>,
   })
@@ -95,16 +111,20 @@
 # ---
 # name: test_update[102s_102s_arrival_2-attributes-after-1-minute]
   dict({
-    'destination': 'Stop ID: None',
+    'destination': None,
     <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
     <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '102S (102S) Arrival 2',
     'headsign': '',
     <EntityStateAttribute.ICON: 'icon'>: 'mdi:bus-clock',
     'route_color': '',
+    'route_display_name': 'Y',
     'route_id': 'Y',
+    'route_long_name': None,
+    'route_short_name': None,
     'route_text_color': '',
     'route_type': '',
     <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    'stop_id': '102S',
     'trip_id': 'Y1',
     <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTime.MINUTES: 'min'>,
   })
@@ -114,16 +134,20 @@
 # ---
 # name: test_update[102s_102s_arrival_3-attributes-after-1-minute]
   dict({
-    'destination': 'Stop ID: None',
+    'destination': None,
     <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
     <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '102S (102S) Arrival 3',
     'headsign': '',
     <EntityStateAttribute.ICON: 'icon'>: 'mdi:bus-clock',
     'route_color': '',
+    'route_display_name': 'Z',
     'route_id': 'Z',
+    'route_long_name': None,
+    'route_short_name': None,
     'route_text_color': '',
     'route_type': '',
     <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    'stop_id': '102S',
     'trip_id': 'Z1',
     <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTime.MINUTES: 'min'>,
   })

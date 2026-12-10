@@ -12,6 +12,12 @@ CONF_GTFS_STATIC_DATA = "gtfs_static_data"
 CONF_STATIC_SOURCES_UPDATE_FREQUENCY = "static_sources_update_frequency"
 CONF_STATIC_SOURCES_UPDATE_FREQUENCY_DEFAULT = 2  # hours
 CONF_URL_ENDPOINTS = "url_endpoints"
+# Sentinel scheme for an Umo IQ (NextBus) realtime source listed among the
+# realtime feed URLs. "umo://<agency>" (e.g. "umo://portland-sc") is pulled out of
+# CONF_URL_ENDPOINTS and built as an UmoFeedSubject, which derives its per-stop
+# request URIs from its subscribers instead of a fixed URL. The Umo feed is JSON,
+# not GTFS-realtime protobuf, so it cannot be fetched as a plain realtime URL.
+UMO_URL_SCHEME = "umo://"
 CONF_ROUTE_ICONS = "route_icons"
 CONF_ROUTE_IDS = "route_ids"
 CONF_STOP_IDS = "stop_ids"
@@ -33,6 +39,9 @@ ROUTE_TEXT_COLOR = "route_text_color"
 HEADSIGN = "headsign"
 DESTINATION = "destination"
 ROUTE_TYPE = "route_type"
+ROUTE_SHORT_NAME = "route_short_name"
+ROUTE_LONG_NAME = "route_long_name"
+ROUTE_DISPLAY_NAME = "route_display_name"
 LOCATION_SOURCE = "location_source"
 
 

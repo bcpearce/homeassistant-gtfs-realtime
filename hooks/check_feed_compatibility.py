@@ -13,7 +13,7 @@ from pprint import pprint
 from typing import Any
 
 from aiohttp import ClientResponseError, ClientSession
-from gtfs_station_stop.feed_subject import FeedSubject
+from google.transit import gtfs_realtime_pb2
 from gtfs_station_stop.schedule import async_build_schedule
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from tqdm.asyncio import tqdm
@@ -109,6 +109,29 @@ def _replace_placeholders(s: str) -> str:
     return tmp
 
 
+def _stop_identity_notice(feed: gtfs_realtime_pb2.FeedMessage) -> str:
+    """Warn when a realtime feed cannot be matched by stop_id alone.
+
+    A feed whose trip_updates carry no stop_id and only stop_sequence (e.g. TriMet)
+    parses fine but yields no arrivals unless stops are resolved from the static
+    stop_times by (trip_id, stop_sequence). This surfaces that case, which a plain
+    fetch-and-parse compatibility check otherwise reports as a clean success.
+    """
+    trip_updates = with_stop_id = with_stop_sequence = 0
+    for entity in feed.entity:
+        if not entity.HasField("trip_update"):
+            continue
+        trip_updates += 1
+        for stu in entity.trip_update.stop_time_update:
+            if stu.stop_id:
+                with_stop_id += 1
+            if "stop_sequence" in stu:
+                with_stop_sequence += 1
+    if trip_updates and with_stop_id == 0 and with_stop_sequence > 0:
+        return "stop_sequence only (no stop_id); requires static stop_times resolution"
+    return ""
+
+
 async def async_test_feed(
     feed_id: str,
     feed: dict[str, Any],
@@ -124,13 +147,21 @@ async def async_test_feed(
         params = []
     status = "Failed"
     notice = ""
+    notices: list[str] = []
     try:
         await asyncio.sleep(delay_start)
         for realtime in feed["realtime_feeds"].values():
             rt = _replace_placeholders(realtime)
-            subject = FeedSubject([rt.format(*params)], headers=headers)
-            subject.max_api_calls_per_second = calls_per_second
-            await subject.async_update(session)
+            uri = rt.format(*params)
+            if calls_per_second:
+                await asyncio.sleep(1.0 / calls_per_second)
+            async with session.get(uri, headers=headers) as resp:
+                resp.raise_for_status()
+                data = await resp.read()
+            parsed = gtfs_realtime_pb2.FeedMessage()
+            parsed.ParseFromString(data)
+            if identity_notice := _stop_identity_notice(parsed):
+                notices.append(identity_notice)
         for static in feed["static_feeds"].values():
             st = _replace_placeholders(static)
             await async_build_schedule(
@@ -140,7 +171,7 @@ async def async_test_feed(
             )
         status = "Success"
         if headers:
-            notice = "Auth Provided"
+            notices.append("Auth Provided")
     except* ClientResponseError as eg:
         response_errors = [
             e for e in eg.exceptions if isinstance(e, ClientResponseError)
@@ -178,6 +209,8 @@ async def async_test_feed(
         print(f"Exceptions occurred processing feed {feed_id}: ", file=sys.stderr)
         for e in eg.exceptions:
             print(f" * {e}", file=sys.stderr)
+    if status == "Success" and notices:
+        notice = "; ".join(notices)
     return status, notice
 
 

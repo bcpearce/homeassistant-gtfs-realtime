@@ -45,6 +45,7 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
         gtfs_provider: str | None = None,
         static_timedelta: dict[os.PathLike, timedelta] | None = None,
         route_icons: str | None = None,
+        stop_ids: Iterable[str] | None = None,
         max_scheduled_arrivals: int | Mapping = 0,
         **kwargs,
     ) -> None:
@@ -73,6 +74,11 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
             gtfs_static_zip = []
         self.gtfs_static_zip: Iterable[os.PathLike] = gtfs_static_zip
         self.route_icons = route_icons
+        # Load stop_times for the configured stops eagerly: station_stops is not
+        # populated until the sensor platform registers (after the first static
+        # load), so relying on it alone leaves stop_sequence-resolved feeds (e.g.
+        # TriMet) unresolved until the next static refresh interval.
+        self.configured_stop_ids: set[str] = set(stop_ids or [])
         self.static_update_targets: set[os.PathLike] = set(gtfs_static_zip)
         self.last_static_update: dict[os.PathLike, datetime] = {}
         _LOGGER.debug("Setup GTFS Realtime Update Coordinator")
@@ -92,6 +98,14 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
         }
         self.gtfs_update_data.schedule = await self.async_update_static_data()
         self.hub.schedule = self.gtfs_update_data.schedule
+        # Point the hub at the current schedule's stop_times dataset so feeds that
+        # identify stops only by stop_sequence (e.g. TriMet, which omits stop_id)
+        # can be resolved back to subscribed stop_ids. Re-assign on every update:
+        # async_update_static_data deepcopies the schedule, so a one-time injection
+        # would leave the hub holding a stale dataset. Guard against a missing
+        # schedule so a failed static update does not crash the realtime poll.
+        if self.gtfs_update_data.schedule is not None:
+            self.hub.stop_times_ds = self.gtfs_update_data.schedule.stop_times_ds
         await self.hub.async_update(async_get_clientsession(self.hass))
         return self.gtfs_update_data
 
@@ -108,8 +122,13 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
             os.PathLike[str], self.hass.config.path(f".storage/{DOMAIN}")
         )
 
+        # Snapshot the target set: static_update_targets is mutated concurrently by
+        # overlapping updates (`|=`), the manual refresh button (`.add()`), and the
+        # `.clear()` below. Iterating it directly across the awaits in this loop
+        # raises "Set changed size during iteration" (issue #137).
+        targets = list(self.static_update_targets)
         try:
-            for target in self.static_update_targets:
+            for target in targets:
                 await schedule.async_build_schedule(
                     target,
                     session=async_get_clientsession(self.hass),
@@ -121,6 +140,7 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
                 )
                 await schedule.async_load_stop_times(
                     set(self.gtfs_update_data.station_stops.keys())
+                    | self.configured_stop_ids
                 )
                 _LOGGER.debug("GTFS Static Feed %s updated", target)
                 self.last_static_update[target] = datetime.now().astimezone()
@@ -129,5 +149,7 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
                 _LOGGER.exception(e)
         except Exception as e:
             _LOGGER.exception(e)  # noqa TRY401
-        self.static_update_targets.clear()
+        # Only drop the targets we actually processed; a concurrent update or button
+        # press may have added new ones while we were awaiting above.
+        self.static_update_targets.difference_update(targets)
         return schedule

@@ -1860,8 +1860,8 @@ wheels = [
 
 [[package]]
 name = "gtfs-station-stop"
-version = "0.11.9"
-source = { registry = "https://pypi.org/simple" }
+version = "0.12.0"
+source = { git = "https://github.com/gatlinnewhouse/gtfs-station-stop?branch=claude-umo-adapter#2125f1c49efbdeb5620116f41c0b2bf30a2931c3" }
 dependencies = [
     { name = "aiofiles" },
     { name = "aiohttp", version = "3.13.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.14.2'" },
@@ -1872,10 +1872,6 @@ dependencies = [
     { name = "protobuf" },
     { name = "requests", version = "2.32.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.14.2'" },
     { name = "requests", version = "2.34.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.14.2'" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/dc/82/906c6b0f0ab10f80a8656659f0c47851d962a5ceae6e8cf997f96f7dc1ef/gtfs_station_stop-0.11.9.tar.gz", hash = "sha256:8f1a0c1414db4f1114446b2376f66f75391ae023b505631de0e7466d71e4244f", size = 304103, upload-time = "2026-12-03T04:18:59.572Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/56/2a/62be82a53df9898cba84ac8490a1b07409ef08d06b6538a59a23ba081e43/gtfs_station_stop-0.11.9-py3-none-any.whl", hash = "sha256:b3fa0b81f8364e6a522ac1219f78e3c1812204029dcb703489fdbbaa905c0d64", size = 26550, upload-time = "2026-12-03T04:18:58.572Z" },
 ]
 
 [[package]]
@@ -2242,7 +2238,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "gtfs-station-stop", specifier = "==0.11.9" },
+    { name = "gtfs-station-stop", git = "https://github.com/gatlinnewhouse/gtfs-station-stop?branch=claude-umo-adapter" },
     { name = "protobuf", specifier = ">=6.33.5" },
 ]
 
