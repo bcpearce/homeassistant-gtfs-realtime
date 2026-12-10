@@ -57,7 +57,7 @@
     <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
     <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '101N (101N) Arrival 3',
     'headsign': 'Downtown',
-    <EntityStateAttribute.ICON: 'icon'>: 'mdi:bus-clock',
+    <EntityStateAttribute.ICON: 'icon'>: 'mdi:subway-variant',
     'route_color': 'FFFFFF',
     'route_display_name': '123',
     'route_id': '123',

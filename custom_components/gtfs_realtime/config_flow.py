@@ -8,7 +8,7 @@ from typing import Any
 
 import aiohttp
 import homeassistant.helpers.config_validation as cv
-import voluptuous as vol
+import probatio as vol
 from anyio import open_file as aopen_file
 from gtfs_station_stop.schedule import GtfsSchedule
 from gtfs_station_stop.station_stop_info import LocationType
@@ -35,6 +35,7 @@ from .const import (
     CONF_GTFS_PROVIDER,
     CONF_GTFS_PROVIDER_ID,
     CONF_GTFS_STATIC_DATA,
+    CONF_MAX_SCHEDULED_TRIPS,
     CONF_MINOR_VERSION,
     CONF_ROUTE_ICONS,
     CONF_ROUTE_IDS,
@@ -169,6 +170,9 @@ class GtfsRealtimeConfigFlow(ConfigFlow, domain=DOMAIN):
         feed_data: dict[str, Any] = GtfsRealtimeConfigFlow.feeds.get(
             gtfs_provider_id, {}
         )  # ty: ignore[invalid-assignment]
+        self.hub_config[CONF_MAX_SCHEDULED_TRIPS] = feed_data.get(
+            "recommended_static_scheduled_arrivals", 0
+        )
         realtime_feeds: list[str] = list(
             feed_data.get("realtime_feeds", {"_": [""]}).values()
         )
@@ -305,6 +309,12 @@ class GtfsRealtimeConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_ARRIVAL_LIMIT, default=4): NumberSelector(
                     NumberSelectorConfig(min=1, step=1, mode=NumberSelectorMode.BOX)
                 ),
+                vol.Optional(
+                    CONF_MAX_SCHEDULED_TRIPS,
+                    default=self.hub_config.get(CONF_MAX_SCHEDULED_TRIPS, 0),
+                ): NumberSelector(
+                    NumberSelectorConfig(min=0, step=1, mode=NumberSelectorMode.BOX)
+                ),
                 CONF_STATIC_SOURCES_UPDATE_FREQUENCY: section(
                     vol.Schema(
                         {
@@ -392,9 +402,10 @@ class GtfsRealtimeConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._get_reconfigure_entry(), data_updates=user_input
             )
 
+        headers = header_dict_from_header_str(self.hub_config.get(CONF_AUTH_HEADER))
         stops, routes = await asyncio.gather(
-            self._get_stop_options(),
-            self._get_route_options(),
+            self._get_stop_options(headers),
+            self._get_route_options(headers),
         )
         data_schema = self._create_config_schema(
             stops=stops,

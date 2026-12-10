@@ -2,8 +2,7 @@
 
 import logging
 import os
-from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -31,12 +30,8 @@ _LOGGER = logging.getLogger(__name__)
 class GtfsUpdateData:
     """Collection of GTFS Data For Sensors to Lookup."""
 
-    station_stops: dict[str, StationStop] = field(
-        default_factory=lambda: defaultdict(dict)
-    )
-    routes_statuses: dict[str, RouteStatus] = field(
-        default_factory=lambda: defaultdict(dict)
-    )
+    station_stops: dict[str, StationStop] = field(default_factory=dict)
+    routes_statuses: dict[str, RouteStatus] = field(default_factory=dict)
     schedule: GtfsSchedule = field(default_factory=GtfsSchedule)
 
 
@@ -51,6 +46,7 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
         static_timedelta: dict[os.PathLike, timedelta] | None = None,
         route_icons: str | None = None,
         stop_ids: Iterable[str] | None = None,
+        max_scheduled_arrivals: int | Mapping = 0,
         **kwargs,
     ) -> None:
         """Initialize the GTFS Update Coordinator to notify all entities upon poll."""
@@ -69,6 +65,7 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
         self.kwargs = kwargs
         self.gtfs_provider = gtfs_provider
         self.hub: FeedSubject = feed_subject
+        self.hub.max_scheduled_arrivals = max_scheduled_arrivals
         self.hub.max_api_calls_per_second = 1  # rate limit
         self.gtfs_update_data = GtfsUpdateData()
         if isinstance(gtfs_static_zip, os.PathLike):
@@ -100,6 +97,7 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
             )
         }
         self.gtfs_update_data.schedule = await self.async_update_static_data()
+        self.hub.schedule = self.gtfs_update_data.schedule
         # Point the hub at the current schedule's stop_times dataset so feeds that
         # identify stops only by stop_sequence (e.g. TriMet, which omits stop_id)
         # can be resolved back to subscribed stop_ids. Re-assign on every update:

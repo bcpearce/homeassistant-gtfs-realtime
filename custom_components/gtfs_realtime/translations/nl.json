@@ -21,10 +21,12 @@
         "data": {
           "arrival_limit": "Aankomstlimiet",
           "gtfs_provider": "Naam GTFS-provider",
+          "max_scheduled_trips": "Maximumaantal geplande ritten",
           "route_ids": "Lijn-ID",
           "stop_ids": "Halte-ID"
         },
         "data_description": {
+          "max_scheduled_trips": "Voeg maximaal dit aantal komende aankomsten uit de statische dienstregeling toe wanneer ze ontbreken in de realtimefeed.",
           "route_ids": "Lijn-ID voor service-waarschuwingen.",
           "stop_ids": "Halte-ID voor aankomsttijden en waarschuwingen."
         },
@@ -57,11 +59,13 @@
         "data": {
           "arrival_limit": "Aankomstlimiet",
           "gtfs_provider": "Naam GTFS-provider",
+          "max_scheduled_trips": "Maximumaantal geplande ritten",
           "route_ids": "Lijn-ID",
           "stop_ids": "Halte-ID",
           "url_endpoints": "Feed-adres"
         },
         "data_description": {
+          "max_scheduled_trips": "Voeg maximaal dit aantal komende aankomsten uit de statische dienstregeling toe wanneer ze ontbreken in de realtimefeed.",
           "route_ids": "Lijn-ID voor service-waarschuwingen.",
           "stop_ids": "Halte-ID voor aankomstdata.",
           "url_endpoints": "Adressen voor realtime data"

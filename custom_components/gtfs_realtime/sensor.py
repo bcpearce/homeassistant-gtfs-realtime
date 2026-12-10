@@ -5,9 +5,11 @@ from __future__ import annotations
 import logging
 import re
 import typing
+from collections.abc import Mapping
+from typing import Any
 
 import homeassistant.helpers.config_validation as cv
-import voluptuous as vol
+import probatio as vol
 from gtfs_station_stop.arrival import Arrival
 from gtfs_station_stop.route_info import RouteType
 from gtfs_station_stop.station_stop import StationStop
@@ -59,9 +61,7 @@ MIN_NEGATIVE_ARRIVAL_TIME_SECONDS = -120  # 2 minutes
 _MAX_LINE_RE = re.compile(r"MAX (\w+) Line$")
 
 
-def _route_label(
-    short_name: str | None, long_name: str | None, route_id: str
-) -> str:
+def _route_label(short_name: str | None, long_name: str | None, route_id: str) -> str:
     """Pick the shortest human label for a route.
 
     Prefer the feed's route_short_name ("NS", "A", "17", "FX2"). When it is
@@ -97,6 +97,9 @@ async def async_setup_entry(
                         idx=i,
                     )
                 )
+        await coordinator.gtfs_update_data.schedule.async_load_stop_times(
+            set(coordinator.gtfs_update_data.station_stops)
+        )
         async_add_entities(arrival_sensors, update_before_add=True)
 
 
@@ -114,6 +117,7 @@ class ArrivalSensor(SensorEntity, CoordinatorEntity):
         RouteType.TRAM: "mdi:tram",
         RouteType.SUBWAY: "mdi:subway-variant",
         RouteType.RAIL: "mdi:train",
+        RouteType.BUS: "mdi:bus",
         RouteType.FERRY: "mdi:ferry",
     }
 
@@ -128,13 +132,22 @@ class ArrivalSensor(SensorEntity, CoordinatorEntity):
         )
         self._idx = idx
         self.coordinator: GtfsRealtimeCoordinator = coordinator
-        self.route_type = RouteType.UNKNOWN
+
+        self.route_type: RouteType = RouteType.UNKNOWN
 
         self._name = f"Arrival {self._idx + 1}"
+        self._attr_name = self._name
         self._attr_unique_id = f"arrival_{self.station_stop.id}_{self._idx}"
         self._attr_suggested_display_precision = 0
         self._attr_suggested_unit_of_measurement = UnitOfTime.MINUTES
+        self._attr_icon = self.ICON_DICT.get(self.route_type, "mdi:bus-clock")
         self._arrival_detail: dict[str, str | float | None] = {}
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, self.station_stop.id)},
+            name=f"{self._get_stop_ref()} ({self.station_stop.id})",
+            manufacturer=self.coordinator.gtfs_provider,
+            model=self.station_stop.id,
+        )
 
     def _get_stop_info(self) -> StationStopInfo | None:
         return self.coordinator.gtfs_update_data.schedule.get_stop_info(
@@ -148,14 +161,13 @@ class ArrivalSensor(SensorEntity, CoordinatorEntity):
         return self.station_stop.id
 
     @property
-    def name(self) -> str:
-        """Name of the station from static data or else the Stop ID."""
-        return self._name
-
-    @property
     def extra_state_attributes(self) -> dict[str, str | float | None]:
-        """Explanation of Alerts for a given Stop ID."""
+        """Return sensor state attributes."""
         return self._arrival_detail
+
+    @extra_state_attributes.setter
+    def extra_state_attributes(self, value: Mapping[str, Any] | None) -> None:
+        self._arrival_detail = dict(value or {})
 
     @property
     def entity_picture(self) -> str | None:
@@ -174,47 +186,35 @@ class ArrivalSensor(SensorEntity, CoordinatorEntity):
             else None
         )
 
-    @property
-    def icon(self) -> str:
-        """Provide the icon."""
-        return self.__class__.ICON_DICT.get(self.route_type, "mdi:bus-clock")
-
-    @property
-    def device_info(self) -> DeviceInfo:
-        """Return the device info."""
-        return DeviceInfo(
-            identifiers={(DOMAIN, self.station_stop.id)},
-            name=f"{self._get_stop_ref()} ({self.station_stop.id})",
-            manufacturer=self.coordinator.gtfs_provider,
-            model=self.station_stop.id,
-        )
+    @entity_picture.setter
+    def entity_picture(self, value: str | None) -> None:
+        self._attr_entity_picture = value
 
     def update(self) -> None:
         """Update state from coordinator data."""
         stop_times_ds = self.coordinator.gtfs_update_data.schedule.stop_times_ds
-        # Drop arrivals with no computable time BEFORE sorting: the library now
-        # yields time=None for an arrival it cannot resolve (e.g. a stop_sequence
-        # absent from stop_times), rather than a large negative sentinel. Such an
-        # arrival is not displayable and must not occupy a slot in the limited
-        # arrival set; filtering first also avoids Arrival.__lt__ raising when a
-        # bare arrival has no comparison value at all.
-        time_to_arrivals: list[Arrival] = sorted(
-            tta
-            for tta in self.station_stop.get_time_to_arrivals(
-                stop_times_dataset=stop_times_ds
-            )
-            if tta.time is not None and tta.time > MIN_NEGATIVE_ARRIVAL_TIME_SECONDS
+        time_to_arrivals: list[tuple[float | None, Arrival]] = []
+        for arrival in self.station_stop.get_time_to_arrivals(
+            stop_times_dataset=stop_times_ds
+        ):
+            # Use the same countdown for filtering, ordering, and display.
+            value = arrival.time if arrival.time is not None else arrival.departure_time
+            if value is None or value > MIN_NEGATIVE_ARRIVAL_TIME_SECONDS:
+                time_to_arrivals.append((value, arrival))
+        # Keep predictions without a timestamp after all timed predictions.
+        time_to_arrivals.sort(
+            key=lambda item: item[0] if item[0] is not None else float("inf")
         )
         self._arrival_detail = {}
+        self.route_type = RouteType.UNKNOWN
+        self._attr_icon = self.ICON_DICT.get(self.route_type, "mdi:bus-clock")
         if len(time_to_arrivals) > self._idx:
             schedule = self.coordinator.gtfs_update_data.schedule
 
-            time_to_arrival = time_to_arrivals[self._idx]
+            value, time_to_arrival = time_to_arrivals[self._idx]
 
             # Do not allow negative numbers
-            self._attr_native_value = time_to_arrival.time and max(
-                time_to_arrival.time, 0
-            )
+            self._attr_native_value = max(value, 0) if value is not None else None
 
             # It's possible the route ID is empty, in that case, get it from the trips database
             # The remaining attributes will be filled below
@@ -275,6 +275,10 @@ class ArrivalSensor(SensorEntity, CoordinatorEntity):
             self._arrival_detail[ROUTE_TEXT_COLOR] = schedule.get_route_text_color(
                 time_to_arrival.route
             )
+            route_info = schedule.route_info_ds.get(time_to_arrival.route)
+            if route_info is not None:
+                self.route_type = route_info.type
+            self._attr_icon = self.ICON_DICT.get(self.route_type, "mdi:bus-clock")
             self._arrival_detail[ROUTE_TYPE] = schedule.get_route_type(
                 time_to_arrival.route
             )

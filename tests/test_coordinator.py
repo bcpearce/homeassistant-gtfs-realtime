@@ -1,6 +1,7 @@
 """Test Coordinator."""
 
 from datetime import timedelta
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -88,7 +89,7 @@ async def test_failed_update_static_data(
         coordinator = GtfsRealtimeCoordinator(
             hass,
             FeedSubject("http://example.com/gtfs.pb"),
-            ["http://example.com/gtfs.zip"],
+            [Path("http://example.com/gtfs.zip")],
         )
         coordinator.gtfs_update_data.schedule = mock_schedule
         schedule = await coordinator.async_update_static_data(True)

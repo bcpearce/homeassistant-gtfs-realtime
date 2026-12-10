@@ -2,20 +2,20 @@ name: Run tests on upgraded packages
 
 on:
   push:
-    branches: [main, test-upgrade]
+    branches: [main, update-test-upgrade]
   workflow_dispatch:
   schedule:
     - cron: "0 2 * * *"
 
 jobs:
   uv-pytest:
-    runs-on: "ubuntu-latest"
+    runs-on: "ubuntu-24.04"
     steps:
       - uses: actions/checkout@v6
       - name: "Install uv"
         uses: astral-sh/setup-uv@v7
         with:
-          version: 0.12.5
+          version: 0.13.9
       - name: "Set up Python"
         uses: actions/setup-python@v6
         with:

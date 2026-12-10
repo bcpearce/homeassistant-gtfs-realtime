@@ -1,5 +1,6 @@
 """Test Config Flow."""
 
+from typing import cast
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -16,6 +17,7 @@ from custom_components.gtfs_realtime.const import (
     CONF_GTFS_PROVIDER,
     CONF_GTFS_PROVIDER_ID,
     CONF_GTFS_STATIC_DATA,
+    CONF_MAX_SCHEDULED_TRIPS,
     CONF_ROUTE_IDS,
     CONF_STATIC_SOURCES_UPDATE_FREQUENCY,
     CONF_STOP_IDS,
@@ -89,7 +91,7 @@ async def test_step_user(flow: GtfsRealtimeConfigFlow) -> None:
     assert result["type"] == FlowResultType.FORM
     assert result["errors"] == {}
     # check feeds were acquired
-    GtfsRealtimeConfigFlow._get_feeds.assert_called()  # pylint: disable=protected-access  # ty:ignore[unresolved-attribute]
+    cast(AsyncMock, GtfsRealtimeConfigFlow._get_feeds).assert_called()
 
 
 async def test_step_user_get_local_feeds() -> None:
@@ -116,6 +118,7 @@ async def test_user_step_get_feeds_fails() -> None:
     with patch.object(GtfsRealtimeConfigFlow, "_get_feeds", side_effect=HTTPNotFound()):
         flow = GtfsRealtimeConfigFlow()
         result: ConfigFlowResult = await flow.async_step_user(None)
+        assert result["errors"] is not None
         assert "base" in result["errors"]
         assert result["type"] == FlowResultType.FORM
         assert result["step_id"] == "user"
@@ -137,7 +140,19 @@ async def test_step_choose_static_and_realtime_feeds_prefilled(
     good_routes_response_patch,
 ):
     """Test that choosing feeds pre-fills from the previous step."""
-    with good_stops_response_patch, good_routes_response_patch:
+    with (
+        patch.object(
+            GtfsRealtimeConfigFlow,
+            "feeds",
+            {"example_gtfs_provider": {"recommended_static_scheduled_arrivals": 1}},
+        ),
+        good_stops_response_patch,
+        good_routes_response_patch,
+    ):
+        await flow.async_step_choose_static_and_realtime_feeds(
+            {CONF_GTFS_PROVIDER_ID: "example_gtfs_provider"}
+        )
+        assert flow.hub_config[CONF_MAX_SCHEDULED_TRIPS] == 1
         result: ConfigFlowResult = (
             await flow.async_step_choose_static_and_realtime_feeds(
                 example_gtfs_feed_data
@@ -265,6 +280,7 @@ async def test_step_reconfigure(
         assert result["reason"] == "reconfigure_successful"
         entry = hass.config_entries.async_get_entry(entry_v2_full.entry_id)
         await hass.async_block_till_done()
+        assert entry is not None
 
         assert (
             entry.data[CONF_STATIC_SOURCES_UPDATE_FREQUENCY][
@@ -280,5 +296,34 @@ async def test_step_reconfigure(
         )
 
         assert entry.data[CONF_URL_ENDPOINTS] == ["https://example.com/gtfs-rt"]
+
+    hass.stop()
+
+
+async def test_step_reconfigure_passes_auth_header(
+    hass: HomeAssistant,
+    entry_v2_full_auth: MockConfigEntry,
+) -> None:
+    """Test reconfigure passes the stored auth header to static feed downloads."""
+    entry_v2_full_auth.add_to_hass(hass)
+
+    with (
+        patch.object(
+            GtfsRealtimeConfigFlow,
+            "_get_stop_options",
+            return_value=[],
+        ) as get_stops,
+        patch.object(
+            GtfsRealtimeConfigFlow,
+            "_get_route_options",
+            return_value=[],
+        ) as get_routes,
+    ):
+        result = await entry_v2_full_auth.start_reconfigure_flow(hass)
+
+    assert result["type"] == FlowResultType.FORM
+    expected_headers = {"Ocp-Apim-Subscription-Key": "test-key"}
+    get_stops.assert_awaited_once_with(expected_headers)
+    get_routes.assert_awaited_once_with(expected_headers)
 
     hass.stop()

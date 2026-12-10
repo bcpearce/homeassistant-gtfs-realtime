@@ -30,11 +30,13 @@ from homeassistant.core import (
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.util.json import JsonObjectType, JsonValueType
 
 from .const import (
     CONF_AUTH_HEADER,
     CONF_GTFS_PROVIDER,
     CONF_GTFS_STATIC_DATA,
+    CONF_MAX_SCHEDULED_TRIPS,
     CONF_ROUTE_ICONS,
     CONF_STATIC_SOURCES_UPDATE_FREQUENCY,
     CONF_STATIC_SOURCES_UPDATE_FREQUENCY_DEFAULT,
@@ -58,9 +60,7 @@ type GtfsRealtimeConfigEntry = ConfigEntry[GtfsRealtimeCoordinator]
 _LOGGER = logging.getLogger(__name__)
 
 
-def _build_hub(
-    url_endpoints: list[str], headers: dict[str, str] | None
-) -> FeedSubject:
+def _build_hub(url_endpoints: list[str], headers: dict[str, str] | None) -> FeedSubject:
     """Build the feed-subject hub from the configured realtime endpoints.
 
     A "umo://<agency>" entry (e.g. "umo://portland-sc") is an Umo IQ (NextBus)
@@ -116,10 +116,21 @@ def create_gtfs_update_hub(
         uri: timedelta(**timedelta_dict)
         for uri, timedelta_dict in config[CONF_STATIC_SOURCES_UPDATE_FREQUENCY].items()
     }
+    max_scheduled_arrivals = config.get(CONF_MAX_SCHEDULED_TRIPS, 0)
+    if isinstance(max_scheduled_arrivals, float):
+        if not max_scheduled_arrivals.is_integer():
+            raise ValueError("Maximum Scheduled Trips must be a whole number")
+        max_scheduled_arrivals = int(max_scheduled_arrivals)
     # if the value is 0, it is likely user input errors due to a bug in config flow UI, so coerce it to the default
     for value in static_timedelta.values():
         if value == timedelta(seconds=0):
             value = timedelta(hours=CONF_STATIC_SOURCES_UPDATE_FREQUENCY_DEFAULT)
+    # There is a bug in the integer version of this passed to the hub which shares the budget
+    # across all stops. To get around this, convert the number to the Mapping version.
+    if max_scheduled_arrivals > 0:
+        max_scheduled_arrivals = {
+            stop_id: max_scheduled_arrivals for stop_id in config.get(CONF_STOP_IDS, [])
+        }
     return GtfsRealtimeCoordinator(
         hass,
         hub,
@@ -128,6 +139,7 @@ def create_gtfs_update_hub(
         route_icons=route_icons,
         gtfs_provider=gtfs_provider,
         stop_ids=config.get(CONF_STOP_IDS, []),
+        max_scheduled_arrivals=max_scheduled_arrivals,
         headers=headers,
     )
 
@@ -186,13 +198,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     def handle_generate_arrival_board(call: ServiceCall) -> ServiceResponse:
         """Handle Generate Arrival Board service call"""
         device_id: str = call.data["device_id"]
-        output = {}
+        output: JsonObjectType = {}
         output["type"] = "vertical-stack"
         device_reg = dr.async_get(call.hass)
         device = device_reg.async_get(device_id)
         if device:
             device_name = device.name_by_user if device.name_by_user else device.name
-            output["cards"] = [
+            cards: list[JsonValueType] = [
                 {
                     "type": "heading",
                     "icon": "mdi:train-bus",
@@ -200,29 +212,29 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                     "heading": device_name,
                 }
             ]
+            output["cards"] = cards
             entity_reg = er.async_get(call.hass)
             entries = er.async_entries_for_device(entity_reg, device_id)
 
             for id, name in [(entry.entity_id, entry.name) for entry in entries]:
-                output["cards"].append(
-                    {
-                        "type": "conditional",
-                        "conditions": [
-                            {
-                                "condition": "state",
-                                "entity": id,
-                                "state_not": ["unknown", "undefined"],
-                            }
-                        ],
-                        "card": {
-                            "type": "tile",
+                card: JsonObjectType = {
+                    "type": "conditional",
+                    "conditions": [
+                        {
+                            "condition": "state",
                             "entity": id,
-                            "name": name or "",
-                            "show_entity_picture": call.data["show_entity_picture"],
-                            "state_content": ["state", "destination"],
-                        },
-                    }
-                )
+                            "state_not": ["unknown", "undefined"],
+                        }
+                    ],
+                    "card": {
+                        "type": "tile",
+                        "entity": id,
+                        "name": name or "",
+                        "show_entity_picture": call.data["show_entity_picture"],
+                        "state_content": ["state", "destination"],
+                    },
+                }
+                cards.append(card)
 
         return output
 

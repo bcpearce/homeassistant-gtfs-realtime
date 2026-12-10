@@ -6,7 +6,7 @@ on:
   pull_request:
     paths:
       - "custom_components/gtfs_realtime/feeds.json"
-      - "hooks/check_feed_compatibility"
+      - "hooks/check_feed_compatibility.py"
       - ".github/workflows/feed_compatibility.yaml"
   workflow_dispatch:
   schedule:
@@ -18,13 +18,13 @@ env:
 
 jobs:
   feed-compatibility:
-    runs-on: "ubuntu-latest"
+    runs-on: "ubuntu-24.04"
     steps:
       - uses: actions/checkout@v6
       - name: "Install uv"
         uses: astral-sh/setup-uv@v7
         with:
-          version: 0.12.5
+          version: 0.13.9
       - name: "Set up Python"
         uses: actions/setup-python@v6
         with:
@@ -35,6 +35,7 @@ jobs:
         run: >
           uv run python hooks/check_feed_compatibility.py 
           custom_components/gtfs_realtime/feeds.json -f md 
+          --html-output feed-compatibility.html
           --auth-header 
           houston_metro="${{ secrets.houston_api_header }}"
           sydney_*="${{ secrets.sydney_api_header }}"
@@ -49,3 +50,20 @@ jobs:
           --calls-per-second ${{ env.CALLS_PER_SECOND }}
           --sleep-between-tasks ${{ env.SLEEP_BETWEEN_TASKS }} 
           >> $GITHUB_STEP_SUMMARY
+      - name: "Upload Feed Compatibility HTML Report"
+        uses: actions/upload-artifact@v4
+        with:
+          name: feed-compatibility-report
+          path: feed-compatibility.html
+          if-no-files-found: error
+      - name: "Prepare Cloudflare Pages Content"
+        run: |
+          mkdir -p dist
+          cp feed-compatibility.html dist/index.html
+      - name: "Deploy to Cloudflare Pages"
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT }} --branch=${{ github.ref_name }}
