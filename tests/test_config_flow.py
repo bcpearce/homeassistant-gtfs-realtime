@@ -1,10 +1,12 @@
 """Test Config Flow."""
 
+import zipfile
 from typing import cast
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from aiohttp.web import HTTPNotFound
+from gtfs_station_stop.schedule import GtfsSchedule
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import HomeAssistant
@@ -325,5 +327,32 @@ async def test_step_reconfigure_passes_auth_header(
     expected_headers = {"Ocp-Apim-Subscription-Key": "test-key"}
     get_stops.assert_awaited_once_with(expected_headers)
     get_routes.assert_awaited_once_with(expected_headers)
+
+    hass.stop()
+
+
+async def test_step_reconfigure_static_feed_failure_aborts(
+    hass: HomeAssistant,
+    entry_v2_full: MockConfigEntry,
+) -> None:
+    """A static feed download failure aborts the reconfigure flow, not raises."""
+    entry_v2_full.add_to_hass(hass)
+
+    with (
+        patch.object(
+            GtfsSchedule,
+            "async_build_schedule",
+            AsyncMock(
+                side_effect=ExceptionGroup(
+                    "unhandled errors in a TaskGroup",
+                    [zipfile.BadZipFile("File is not a zip file")],
+                )
+            ),
+        ),
+    ):
+        result = await entry_v2_full.start_reconfigure_flow(hass)
+
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_failed_static_feed"
 
     hass.stop()

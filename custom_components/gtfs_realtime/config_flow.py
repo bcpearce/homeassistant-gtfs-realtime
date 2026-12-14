@@ -233,9 +233,10 @@ class GtfsRealtimeConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders=placeholders,
         )
 
-    async def _get_route_options(
+    async def _build_static_schedule(
         self, headers: dict[str, str] | None = None
-    ) -> list[SelectOptionDict]:
+    ) -> None:
+        """Build the static schedule, raising a readable error on bad feeds."""
         try:
             await self.schedule.async_build_schedule(
                 *self.hub_config[CONF_GTFS_STATIC_DATA], headers=headers
@@ -245,6 +246,11 @@ class GtfsRealtimeConfigFlow(ConfigFlow, domain=DOMAIN):
             raise RuntimeError(
                 "Failed to build GTFS static schedule from datasets."
             ) from eg
+
+    async def _get_route_options(
+        self, headers: dict[str, str] | None = None
+    ) -> list[SelectOptionDict]:
+        await self._build_static_schedule(headers)
         route_ds = self.schedule.route_info_ds
         return [
             SelectOptionDict(
@@ -257,9 +263,7 @@ class GtfsRealtimeConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _get_stop_options(
         self, headers: dict[str, str] | None = None
     ) -> list[SelectOptionDict]:
-        await self.schedule.async_build_schedule(
-            *self.hub_config[CONF_GTFS_STATIC_DATA], headers=headers
-        )
+        await self._build_static_schedule(headers)
         ssi_ds = self.schedule.station_stop_info_ds
         return [
             SelectOptionDict(
@@ -403,10 +407,14 @@ class GtfsRealtimeConfigFlow(ConfigFlow, domain=DOMAIN):
             )
 
         headers = header_dict_from_header_str(self.hub_config.get(CONF_AUTH_HEADER))
-        stops, routes = await asyncio.gather(
-            self._get_stop_options(headers),
-            self._get_route_options(headers),
-        )
+        try:
+            stops, routes = await asyncio.gather(
+                self._get_stop_options(headers),
+                self._get_route_options(headers),
+            )
+        except Exception:
+            _LOGGER.exception("Failed to fetch GTFS static feeds to reconfigure")
+            return self.async_abort(reason="reconfigure_failed_static_feed")
         data_schema = self._create_config_schema(
             stops=stops,
             routes=routes,
