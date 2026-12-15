@@ -1860,7 +1860,7 @@ wheels = [
 
 [[package]]
 name = "gtfs-station-stop"
-version = "0.11.9"
+version = "0.11.10"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiofiles" },
@@ -1873,9 +1873,9 @@ dependencies = [
     { name = "requests", version = "2.32.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.14.2'" },
     { name = "requests", version = "2.34.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.14.2'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/dc/82/906c6b0f0ab10f80a8656659f0c47851d962a5ceae6e8cf997f96f7dc1ef/gtfs_station_stop-0.11.9.tar.gz", hash = "sha256:8f1a0c1414db4f1114446b2376f66f75391ae023b505631de0e7466d71e4244f", size = 304103, upload-time = "2026-12-03T04:18:59.572Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/80/f2/5cde017f8010244c25fd78130840a0495b15d25c19c0c5f36f48e0d2be29/gtfs_station_stop-0.11.10.tar.gz", hash = "sha256:a3161fe606be4ee7480b461523f568a6047e37386fd0fc949e091426d7266796", size = 303665, upload-time = "2026-12-15T05:05:45.294Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/56/2a/62be82a53df9898cba84ac8490a1b07409ef08d06b6538a59a23ba081e43/gtfs_station_stop-0.11.9-py3-none-any.whl", hash = "sha256:b3fa0b81f8364e6a522ac1219f78e3c1812204029dcb703489fdbbaa905c0d64", size = 26550, upload-time = "2026-12-03T04:18:58.572Z" },
+    { url = "https://files.pythonhosted.org/packages/5c/a5/72dc4490872c27a49724cdf83928887906780574b146521499e38b1de644/gtfs_station_stop-0.11.10-py3-none-any.whl", hash = "sha256:d3e7bd1af54e7a1e29c29ebd4a4c7d2e63f1fd7d2a45304ded8889613b1f8a85", size = 26585, upload-time = "2026-12-15T05:05:43.975Z" },
 ]
 
 [[package]]
@@ -2242,7 +2242,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "gtfs-station-stop", specifier = "==0.11.9" },
+    { name = "gtfs-station-stop", specifier = "==0.11.10" },
     { name = "protobuf", specifier = ">=6.33.5" },
 ]
 

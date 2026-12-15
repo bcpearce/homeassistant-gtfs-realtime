@@ -96,3 +96,38 @@ async def test_failed_update_static_data(
         expected_schedule = GtfsSchedule()
         expected_schedule.download_dir_path = schedule.download_dir_path
         assert schedule == expected_schedule
+
+
+async def test_cleanup_legacy_cache_files(hass: HomeAssistant, tmp_path: Path):
+    """Test cleanup removes only files with eight-character names."""
+    cache_dir = tmp_path / ".storage" / "gtfs_realtime"
+    cache_dir.mkdir(parents=True)
+    for filename in (
+        "12345678",
+        "abcdefAB",
+        "ghijklmn",
+        "1234567",
+        "123456789",
+        "12345678.zip",
+    ):
+        (cache_dir / filename).touch()
+    (cache_dir / "abcdefgh").mkdir()
+
+    coordinator = GtfsRealtimeCoordinator(hass, FeedSubject([]))
+    with patch.object(hass.config, "path", return_value=str(cache_dir)):
+        await coordinator.async_update_static_data()
+
+        assert not (cache_dir / "12345678").exists()
+        assert not (cache_dir / "abcdefAB").exists()
+        assert (cache_dir / "ghijklmn").is_file()
+        assert (cache_dir / "1234567").is_file()
+        assert (cache_dir / "123456789").is_file()
+        assert (cache_dir / "12345678.zip").is_file()
+        assert (cache_dir / "abcdefgh").is_dir()
+        cleanup_marker = cache_dir / ".process_salt_hash_cleanup_done"
+        assert cleanup_marker.is_file()
+
+        (cache_dir / "0123abcd").touch()
+        await coordinator.async_update_static_data()
+
+    assert (cache_dir / "0123abcd").is_file()

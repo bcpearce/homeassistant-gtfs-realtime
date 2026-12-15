@@ -2,10 +2,12 @@
 
 import logging
 import os
+import re
 from collections.abc import Iterable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import cast
 
 from gtfs_station_stop.feed_subject import FeedSubject
@@ -24,6 +26,31 @@ from .const import CONF_STATIC_SOURCES_UPDATE_FREQUENCY_DEFAULT, DOMAIN
 PARALLEL_UPDATES = 0
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _remove_legacy_cache_files(cache_dir: Path) -> None:
+    """
+    Remove cached files with legacy eight-character names.
+    Versions of gtfs-station-stop 0.11.9 and earlier used a hash
+    salted with the process ID, this resulted in buildup of files.
+    Perform a one-time cleanup.
+    """
+    if not cache_dir.is_dir():
+        return
+
+    cleanup_marker = cache_dir / ".process_salt_hash_cleanup_done"
+    if cleanup_marker.exists():
+        return
+
+    for cache_file in cache_dir.iterdir():
+        if re.fullmatch(r"[0-9a-fA-F]{8}", cache_file.name) and cache_file.is_file():
+            cache_file.unlink(missing_ok=True)
+
+    cleanup_marker.write_text(
+        "Sentinel indicating legacy salt-hash cache cleanup is complete. "
+        "See https://github.com/bcpearce/homeassistant-gtfs-realtime/issues/166\n",
+        encoding="utf-8",
+    )
 
 
 @dataclass
@@ -109,6 +136,9 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
         )
 
         try:
+            await self.hass.async_add_executor_job(
+                _remove_legacy_cache_files, Path(schedule.download_dir_path)
+            )
             for target in self.static_update_targets:
                 await schedule.async_build_schedule(
                     target,
