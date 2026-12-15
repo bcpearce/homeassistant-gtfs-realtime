@@ -43,7 +43,10 @@ def _remove_legacy_cache_files(cache_dir: Path) -> None:
         return
 
     for cache_file in cache_dir.iterdir():
-        if re.fullmatch(r"[0-9a-fA-F]{8}", cache_file.name) and cache_file.is_file():
+        if (
+            re.fullmatch(r"[0-9a-fA-F]{8}\.zip", cache_file.name)
+            and cache_file.is_file()
+        ):
             cache_file.unlink(missing_ok=True)
 
     cleanup_marker.write_text(
