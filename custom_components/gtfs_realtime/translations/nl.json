@@ -145,6 +145,13 @@
       }
     }
   },
+  "selector": {
+    "gtfs_provider": {
+      "options": {
+        "custom_feed": "Aangepaste feed (URL's handmatig invoeren)"
+      }
+    }
+  },
   "services": {
     "generate_arrival_board": {
       "name": "Aankomstbord genereren",
