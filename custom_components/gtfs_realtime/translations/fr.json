@@ -145,6 +145,13 @@
       }
     }
   },
+  "selector": {
+    "gtfs_provider": {
+      "options": {
+        "custom_feed": "Flux personnalisé (saisir les URL manuellement)"
+      }
+    }
+  },
   "services": {
     "generate_arrival_board": {
       "name": "Générer une borne d'information voyageurs",
