@@ -8,6 +8,7 @@
     "abort": {
       "already_configured": "[%key:common::config_flow::abort::already_configured_device%]",
       "reauth_successful": "[%key:common::config_flow::abort::reauth_successful%]",
+      "reconfigure_failed_static_feed": "Failed to fetch the GTFS static feeds to reconfigure. Check the static feed URL and try again.",
       "reconfigure_successful": "Reconfigure successful, if any entities were removed, they can be deleted in settings."
     },
     "error": {
