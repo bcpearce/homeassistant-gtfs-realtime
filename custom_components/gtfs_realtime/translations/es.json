@@ -145,6 +145,13 @@
       }
     }
   },
+  "selector": {
+    "gtfs_provider": {
+      "options": {
+        "custom_feed": "Feed personalizado (introducir las URL manualmente)"
+      }
+    }
+  },
   "services": {
     "generate_arrival_board": {
       "name": "Generar panel de llegadas",

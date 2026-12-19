@@ -61,7 +61,10 @@ jobs:
           mkdir -p dist
           cp feed-compatibility.html dist/index.html
       - name: "Deploy to Cloudflare Pages"
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        # Only deploy from the upstream repository, never from forks.
+        if: >-
+          github.repository == 'bcpearce/homeassistant-gtfs-realtime' &&
+          (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -146,6 +146,13 @@
       }
     }
   },
+  "selector": {
+    "gtfs_provider": {
+      "options": {
+        "custom_feed": "Custom feed (enter URLs manually)"
+      }
+    }
+  },
   "services": {
     "generate_arrival_board": {
       "name": "Generate Arrival Board",

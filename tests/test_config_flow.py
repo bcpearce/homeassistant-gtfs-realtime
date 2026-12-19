@@ -92,6 +92,14 @@ async def test_step_user(flow: GtfsRealtimeConfigFlow) -> None:
     result: ConfigFlowResult = await flow.async_step_user(None)
     assert result["type"] == FlowResultType.FORM
     assert result["errors"] == {}
+    data_schema = result["data_schema"]
+    assert data_schema is not None
+    provider_selector = data_schema.schema[CONF_GTFS_PROVIDER_ID]
+    assert provider_selector.config["translation_key"] == "gtfs_provider"
+    assert provider_selector.config["options"][0]["value"] == "custom_feed"
+    assert provider_selector.config["options"][0]["label"] == (
+        "Custom feed (enter URLs manually)"
+    )
     # check feeds were acquired
     cast(AsyncMock, GtfsRealtimeConfigFlow._get_feeds).assert_called()
 
@@ -109,7 +117,7 @@ async def test_step_user_get_local_feeds() -> None:
 async def test_step_user_input_manual_provider(flow: GtfsRealtimeConfigFlow) -> None:
     """Test User input selection 'Manual' GTFS provider."""
     result: ConfigFlowResult = await flow.async_step_user(
-        user_input={CONF_GTFS_PROVIDER_ID: "_"}
+        user_input={CONF_GTFS_PROVIDER_ID: "custom_feed"}
     )
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "choose_static_and_realtime_feeds"

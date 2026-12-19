@@ -126,7 +126,7 @@ class GtfsRealtimeConfigFlow(ConfigFlow, domain=DOMAIN):
             _LOGGER.error("failed_preconfigured_feeds")
             errors["base"] = f"failed_preconfigured_feeds: {e}"
 
-        options = {"_": "..."}
+        options = {"custom_feed": "Custom feed (enter URLs manually)"}
         for k, v in GtfsRealtimeConfigFlow.feeds.items():
             options[k] = v["name"]  # ty: ignore[invalid-argument-type]
 
@@ -135,6 +135,7 @@ class GtfsRealtimeConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_GTFS_PROVIDER_ID): SelectSelector(
                     SelectSelectorConfig(
                         mode=SelectSelectorMode.DROPDOWN,
+                        translation_key="gtfs_provider",
                         options=[
                             SelectOptionDict(value=k, label=v)
                             for k, v in options.items()

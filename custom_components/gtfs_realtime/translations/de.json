@@ -145,6 +145,13 @@
       }
     }
   },
+  "selector": {
+    "gtfs_provider": {
+      "options": {
+        "custom_feed": "Benutzerdefinierter Feed (URLs manuell eingeben)"
+      }
+    }
+  },
   "services": {
     "generate_arrival_board": {
       "name": "Abfahrtstafel generieren",
