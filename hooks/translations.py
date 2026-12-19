@@ -25,11 +25,17 @@ def assert_all_keys(
         current_path = (dot_path or []) + [k]
         if v is None:
             assert k in nested_dict, (
-                f"Expected key {'.'.join(current_path)} is missing {f'from {file_path}' if isinstance(file_path, str) else ''}"
+                f"Expected key '{'.'.join(current_path)}' is missing {f'from {file_path}' if isinstance(file_path, str) else ''}"
+            )
+            assert isinstance(nested_dict[k], str), (
+                f"Expected key '{'.'.join(current_path)}' to be a leaf {f'from {file_path}' if isinstance(file_path, str) else ''}"
             )
         else:
-            assert isinstance(nested_dict[k], str), (
-                f"Expected nested dict {'.'.join(current_path)} is missing {f'from {file_path}' if isinstance(file_path, str) else ''}"
+            assert k in nested_dict, (
+                f"Expected key '{'.'.join(current_path)}' is missing {f'from {file_path}' if isinstance(file_path, str) else ''}"
+            )
+            assert isinstance(nested_dict[k], dict), (
+                f"Expected key '{'.'.join(current_path)}' to be a nested dict {f'from {file_path}' if isinstance(file_path, str) else ''}"
             )
             assert_all_keys(
                 nested_dict[k], v, dot_path=current_path, file_path=file_path
