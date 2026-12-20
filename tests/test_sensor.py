@@ -8,13 +8,16 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
-from google.transit import gtfs_realtime_pb2
+from gtfs_station_stop.alert import Alert
 from gtfs_station_stop.arrival import Arrival
+from gtfs_station_stop.proto import transit_realtime
 from gtfs_station_stop.route_info import RouteType
+from gtfs_station_stop.route_status import RouteStatus
 from gtfs_station_stop.vehicle import Vehicle
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.const import STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -23,14 +26,20 @@ from pytest_homeassistant_custom_component.common import (
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.gtfs_realtime.const import (
+    CONF_GTFS_PROVIDER_ID,
+    CONF_GTFS_STATIC_DATA,
     CONF_MAX_SCHEDULED_TRIPS,
+    NYCT_SUBWAY_PROVIDER_ID,
     ROUTE_ID,
     TRIP_ID,
 )
 from custom_components.gtfs_realtime.coordinator import (
     GtfsRealtimeCoordinator,
 )
-from custom_components.gtfs_realtime.sensor import ArrivalSensor
+from custom_components.gtfs_realtime.sensor import (
+    AlertReasonSensor,
+    ArrivalSensor,
+)
 from tests.util import async_setup_coordinator
 
 
@@ -64,17 +73,140 @@ async def test_setup_sensors(hass: HomeAssistant, entry_v2_nodialout: MockConfig
         assert arrival_state.state == STATE_UNKNOWN
         # All Sensors of a station have the same device id
         ent_reg = er.async_get(hass)
+        sensor_101n_entries = [
+            ent_reg.async_get(f"sensor.101n_101n_arrival_{i}") for i in range(1, 5)
+        ]
+        sensor_102s_entries = [
+            ent_reg.async_get(f"sensor.102s_102s_arrival_{i}") for i in range(1, 5)
+        ]
+        assert all(entry is not None for entry in sensor_101n_entries)
+        assert all(entry is not None for entry in sensor_102s_entries)
         assert_all_equal(
-            ent_reg.async_get(f"sensor.{s}").device_id
-            for s in [f"101n_101n_arrival_{i}" for i in range(1, 5)]
+            entry.device_id for entry in sensor_101n_entries if entry is not None
         )
         assert_all_equal(
-            ent_reg.async_get(f"sensor.{s}").device_id
-            for s in [f"102s_102s_arrival_{i}" for i in range(1, 5)]
+            entry.device_id for entry in sensor_102s_entries if entry is not None
         )
-        assert ent_reg.async_get(
-            "sensor.101n_101n_arrival_1"
-        ).device_id != ent_reg.async_get("sensor.102s_102s_arrival_1")
+        sensor_101n_entry = ent_reg.async_get("sensor.101n_101n_arrival_1")
+        sensor_102s_entry = ent_reg.async_get("sensor.102s_102s_arrival_1")
+        assert sensor_101n_entry is not None
+        assert sensor_102s_entry is not None
+        assert sensor_101n_entry.device_id != sensor_102s_entry.device_id
+        assert hass.states.get("sensor.1_service_alert_reason") is None
+
+
+async def test_nyct_alert_reason_sensor(
+    hass: HomeAssistant, entry_v2_nodialout: MockConfigEntry
+):
+    """Test the NYCT alert reason sensor and Schedule device grouping."""
+    entry = MockConfigEntry(
+        domain=entry_v2_nodialout.domain,
+        data={
+            **entry_v2_nodialout.data,
+            CONF_GTFS_STATIC_DATA: ["https://example.com/gtfs.zip"],
+            CONF_GTFS_PROVIDER_ID: NYCT_SUBWAY_PROVIDER_ID,
+        },
+    )
+    coordinator = await async_setup_coordinator(hass, entry)
+
+    reason_state = hass.states.get("sensor.1_service_alert_reason")
+    assert reason_state is not None
+    assert reason_state.state == STATE_UNKNOWN
+
+    ent_reg = er.async_get(hass)
+    reason_entry = ent_reg.async_get("sensor.1_service_alert_reason")
+    alert_entry = ent_reg.async_get("binary_sensor.gtfs_schedule_1_service_alerts")
+    assert reason_entry is not None
+    assert alert_entry is not None
+    reason_device_id = reason_entry.device_id
+    alert_device_id = alert_entry.device_id
+    assert reason_device_id is not None
+    assert alert_device_id is not None
+    assert reason_device_id == alert_device_id
+    device = dr.async_get(hass).async_get(reason_device_id)
+    assert device is not None
+    assert device.name == "GTFS Schedule"
+
+    for route_status in coordinator.hub.subscribers["1"]:
+        route_status.alerts = [
+            Alert(
+                0,
+                {"en": "Alert"},
+                {"en": "Description"},
+                nyct_alert_type="Delays",
+            )
+        ]
+    coordinator.async_set_updated_data(coordinator.data)
+    await hass.async_block_till_done()
+
+    reason_state = hass.states.get("sensor.1_service_alert_reason")
+    assert reason_state is not None
+    assert reason_state.attributes["rgb_color"] == [255, 193, 7]
+
+
+async def test_alert_reason_sensor_update(
+    hass: HomeAssistant, entry_v2_nodialout: MockConfigEntry
+):
+    """Test alert reason text extraction."""
+    coordinator = await async_setup_coordinator(hass, entry_v2_nodialout)
+    route_status = RouteStatus("1", coordinator.hub)
+    sensor = AlertReasonSensor(coordinator, route_status)
+
+    route_status.alerts = [
+        Alert(
+            0,
+            {"en": "Maintenance on this route"},
+            {"en": "Service is delayed"},
+            nyct_alert_type="Maintenance",
+        )
+    ]
+    sensor.update()
+    assert sensor.native_value == "Maintenance"
+    assert sensor.translation_key == "alert_reason"
+    assert sensor.extra_state_attributes is not None
+    assert sensor.extra_state_attributes["rgb_color"] == [244, 67, 54]
+
+    route_status.alerts = []
+    sensor.update()
+    assert sensor.native_value is None
+    assert sensor.extra_state_attributes["rgb_color"] == [76, 175, 80]
+
+
+@pytest.mark.parametrize(
+    ("alert_type", "rgb_color"),
+    [
+        ("Delays", [255, 193, 7]),
+        ("Boarding Change", [255, 152, 0]),
+        ("Station Notice", [33, 150, 243]),
+        ("Saturday Schedule", [96, 125, 139]),
+        ("Planned - Reroute", [156, 39, 176]),
+        ("Extra Service", [76, 175, 80]),
+    ],
+)
+async def test_alert_reason_sensor_styles(
+    hass: HomeAssistant,
+    entry_v2_nodialout: MockConfigEntry,
+    alert_type: str,
+    rgb_color: list[int],
+):
+    """Test alert reason icon and color styles."""
+    coordinator = await async_setup_coordinator(hass, entry_v2_nodialout)
+    route_status = RouteStatus("1", coordinator.hub)
+    sensor = AlertReasonSensor(coordinator, route_status)
+    route_status.alerts = [
+        Alert(
+            0,
+            {"en": "Alert"},
+            {"en": "Description"},
+            nyct_alert_type=alert_type,
+        )
+    ]
+
+    sensor.update()
+
+    assert sensor.translation_key == "alert_reason"
+    assert sensor.extra_state_attributes is not None
+    assert sensor.extra_state_attributes["rgb_color"] == rgb_color
 
 
 async def test_update(
@@ -184,7 +316,7 @@ async def test_update_includes_scheduled_arrival_without_realtime_entry(
         "get_arrivals_between_times",
         side_effect=get_scheduled_arrivals,
     ) as get_arrivals_between_times:
-        coordinator.hub._notify_updates(gtfs_realtime_pb2.FeedMessage())
+        coordinator.hub._notify_updates(transit_realtime.FeedMessage())
 
     for sensor in sensors:
         sensor.update()

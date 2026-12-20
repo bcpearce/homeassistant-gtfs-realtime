@@ -12,6 +12,29 @@
       "refresh": {
         "default": "mdi:clock-outline"
       }
+    },
+    "sensor": {
+      "alert_reason": {
+        "default": "mdi:alert-circle-outline",
+        "state": {
+          "boarding_change": "mdi:door-open",
+          "delays": "mdi:clock-alert-outline",
+          "expect_delays": "mdi:clock-alert-outline",
+          "extra_service": "mdi:plus-circle-outline",
+          "information_outage": "mdi:information-outline",
+          "no_scheduled_service": "mdi:calendar-remove",
+          "planned_express_to_local": "mdi:wrench",
+          "planned_part_suspended": "mdi:wrench",
+          "planned_reroute": "mdi:wrench",
+          "planned_stops_skipped": "mdi:wrench",
+          "planned_suspended": "mdi:wrench",
+          "reduced_service": "mdi:clock-alert-outline",
+          "saturday_schedule": "mdi:calendar-remove",
+          "station_notice": "mdi:information-outline",
+          "sunday_schedule": "mdi:calendar-remove",
+          "unknown": "mdi:check-circle-outline"
+        }
+      }
     }
   },
   "services": {
