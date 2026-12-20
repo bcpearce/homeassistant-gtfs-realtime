@@ -55,6 +55,36 @@ async def test_setup_binary_sensors(
         assert device.name == "GTFS Schedule"
 
 
+async def test_schedule_device_name_is_localized(
+    hass: HomeAssistant, entry_v2_nodialout: MockConfigEntry
+):
+    """Test the Schedule device name uses the configured language."""
+    hass.config.language = "fr"
+    with (
+        patch(
+            "custom_components.gtfs_realtime.coordinator.GtfsRealtimeCoordinator._async_update_data",
+            new_callable=AsyncMock,
+        ),
+        patch(
+            "custom_components.gtfs_realtime.coordinator.GtfsRealtimeCoordinator.async_update_static_data",
+            new_callable=AsyncMock,
+        ),
+    ):
+        entry_v2_nodialout.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(entry_v2_nodialout.entry_id)
+        await hass.async_block_till_done()
+
+    entity_id = er.async_get(hass).async_get_entity_id(
+        BINARY_SENSOR_DOMAIN, "gtfs_realtime", "alert_1"
+    )
+    assert entity_id is not None
+    entry = er.async_get(hass).async_get(entity_id)
+    assert entry is not None
+    device = dr.async_get(hass).async_get(entry.device_id)
+    assert device is not None
+    assert device.name == "Horaire GTFS"
+
+
 async def test_binary_sensor_header_and_descriptions(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

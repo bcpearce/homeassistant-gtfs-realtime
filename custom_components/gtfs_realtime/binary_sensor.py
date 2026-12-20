@@ -83,7 +83,7 @@ class AlertSensor(BinarySensorEntity, CoordinatorEntity):
             identifiers={
                 (DOMAIN, ",".join(str(z) for z in coordinator.gtfs_static_zip))
             },
-            name="GTFS Schedule",
+            translation_key="gtfs_schedule",
             manufacturer=coordinator.gtfs_provider,
         )
 
