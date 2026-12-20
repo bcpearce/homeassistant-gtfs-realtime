@@ -50,7 +50,8 @@ async def test_setup_binary_sensors(
             "binary_sensor.gtfs_schedule_1_service_alerts"
         )
         assert entry is not None
-        device = dr.async_get(hass).async_get(entry.device_id or "")
+        assert entry.device_id is not None
+        device = dr.async_get(hass).async_get(entry.device_id)
         assert device is not None
         assert device.name == "GTFS Schedule"
 
@@ -80,7 +81,8 @@ async def test_schedule_device_name_is_localized(
     assert entity_id is not None
     entry = er.async_get(hass).async_get(entity_id)
     assert entry is not None
-    device = dr.async_get(hass).async_get(entry.device_id or "")
+    assert entry.device_id is not None
+    device = dr.async_get(hass).async_get(entry.device_id)
     assert device is not None
     assert device.name == "Horaire GTFS"
 

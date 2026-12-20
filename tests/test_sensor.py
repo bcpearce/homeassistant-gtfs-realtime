@@ -8,13 +8,16 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
-from google.transit import gtfs_realtime_pb2
+from gtfs_station_stop.alert import Alert
 from gtfs_station_stop.arrival import Arrival
+from gtfs_station_stop.proto import transit_realtime
 from gtfs_station_stop.route_info import RouteType
+from gtfs_station_stop.route_status import RouteStatus
 from gtfs_station_stop.vehicle import Vehicle
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.const import STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -23,14 +26,20 @@ from pytest_homeassistant_custom_component.common import (
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.gtfs_realtime.const import (
+    CONF_GTFS_PROVIDER_ID,
+    CONF_GTFS_STATIC_DATA,
     CONF_MAX_SCHEDULED_TRIPS,
+    NYCT_SUBWAY_PROVIDER_ID,
     ROUTE_ID,
     TRIP_ID,
 )
 from custom_components.gtfs_realtime.coordinator import (
     GtfsRealtimeCoordinator,
 )
-from custom_components.gtfs_realtime.sensor import ArrivalSensor
+from custom_components.gtfs_realtime.sensor import (
+    AlertReasonSensor,
+    ArrivalSensor,
+)
 from tests.util import async_setup_coordinator
 
 
@@ -193,7 +202,7 @@ async def test_update_includes_scheduled_arrival_without_realtime_entry(
         "get_arrivals_between_times",
         side_effect=get_scheduled_arrivals,
     ) as get_arrivals_between_times:
-        coordinator.hub._notify_updates(gtfs_realtime_pb2.FeedMessage())
+        coordinator.hub._notify_updates(transit_realtime.FeedMessage())
 
     for sensor in sensors:
         sensor.update()
