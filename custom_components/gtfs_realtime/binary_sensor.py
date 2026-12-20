@@ -18,12 +18,13 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from custom_components.gtfs_realtime import GtfsRealtimeConfigEntry
 
-from .const import CONF_ROUTE_IDS, ROUTE_ID, STOP_ID
+from .const import CONF_ROUTE_IDS, DOMAIN, ROUTE_ID, STOP_ID
 from .coordinator import GtfsRealtimeCoordinator
 
 PLATFORM_SCHEMA = BINARY_SENSOR_PLATFORM_SCHEMA.extend(
@@ -78,6 +79,13 @@ class AlertSensor(BinarySensorEntity, CoordinatorEntity):
         self._attr_is_on = False
         self._alert_detail: dict[str, str] = AlertSensor.CLEAN_ALERT_DATA
         self._attr_unique_id = f"alert_{informed_entity.id}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={
+                (DOMAIN, ",".join(str(z) for z in coordinator.gtfs_static_zip))
+            },
+            name="GTFS Schedule",
+            manufacturer=coordinator.gtfs_provider,
+        )
 
     @property
     def extra_state_attributes(self) -> dict[str, str]:
