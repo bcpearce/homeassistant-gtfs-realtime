@@ -7,6 +7,7 @@ import base64
 import json
 import re
 import sys
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from pprint import pprint
@@ -44,17 +45,34 @@ def _markdown_report(
     feeds: dict[str, dict[str, Any]], results: dict[str, tuple[str, str]]
 ) -> str:
     """Format feed results as a GitHub Actions summary."""
+    feed_indices = {feed_id: idx for idx, feed_id in enumerate(feeds)}
+    status_counts = Counter(status for status, _ in results.values())
     lines = [
         "# Feed Compatibility",
         "",
-        "| Feed ID | Name | Status | Details |",
-        "| ------- | ---- | ------ | ------- |",
+        "## Summary",
+        "",
+        "| Status | Count |",
+        "| ------ | ----- |",
+    ]
+    for status in ("Success", "Failed", "Unsure"):
+        lines.append(
+            f"| {STATUS_DICT[status]} {status} | {status_counts.get(status, 0)} |"
+        )
+    lines += [
+        f"| **Total** | **{len(results)}** |",
+        "",
+        "## Feeds",
+        "",
+        "| Index | Feed ID | Name | Status | Details |",
+        "| ----- | ------- | ---- | ------ | ------- |",
     ]
     for feed_id, (status, notice) in results.items():
         lines.append(
             "| "
             + " | ".join(
                 (
+                    str(feed_indices[feed_id]),
                     _markdown_cell(feed_id),
                     _markdown_cell(str(feeds[feed_id]["name"])),
                     _markdown_cell(f"{STATUS_DICT.get(status, '❔')} {status}").strip(),
@@ -232,6 +250,7 @@ async def test_feeds(
 
     if output_format == "dict":
         pprint(results)
+        pprint(dict(Counter(status for status, _ in results.values())))
     elif output_format == "md":
         print(_markdown_report(feeds, results), end="")
     if html_output is not None:

@@ -15,9 +15,36 @@ def test_markdown_report_escapes_table_values() -> None:
     report = _markdown_report(feeds, results)
 
     assert (
-        "| feed\\|one | Transit<br>Line | ❌ Failed | Unauthorized \\| denied |"
+        "| 0 | feed\\|one | Transit<br>Line | ❌ Failed | Unauthorized \\| denied |"
         in report
     )
+
+
+def test_markdown_report_includes_summary_and_feed_indices() -> None:
+    feeds = {
+        "feed-a": {"name": "A"},
+        "feed-b": {"name": "B"},
+        "feed-c": {"name": "C"},
+        "feed-d": {"name": "D"},
+    }
+    # Results arrive in a different order than feeds.json; the index must
+    # still reflect the feed's position in the input file.
+    results = {
+        "feed-c": ("Failed", "Auth Missing"),
+        "feed-a": ("Success", ""),
+        "feed-d": ("Success", ""),
+        "feed-b": ("Unsure", ""),
+    }
+
+    report = _markdown_report(feeds, results)
+
+    assert "| ✅ Success | 2 |" in report
+    assert "| ❌ Failed | 1 |" in report
+    assert "| ❔ Unsure | 1 |" in report
+    assert "| **Total** | **4** |" in report
+    assert "| 2 | feed-c | C | ❌ Failed | 🔐 Auth Missing |" in report
+    assert "| 0 | feed-a | A | ✅ Success |  |" in report
+    assert report.index("## Summary") < report.index("## Feeds")
 
 
 def test_html_report_is_escaped_and_includes_interactive_filters() -> None:
@@ -99,5 +126,5 @@ async def test_feeds_uses_one_result_for_summary_and_html(
     await check_feed_compatibility.test_feeds(feeds, "md", html_output=html_output)
 
     assert calls == ["feed-one"]
-    assert "| feed-one | Transit | ✅ Success |  |" in capsys.readouterr().out
+    assert "| 0 | feed-one | Transit | ✅ Success |  |" in capsys.readouterr().out
     assert '<td data-label="Status">✅ Success</td>' in html_output.read_text()
