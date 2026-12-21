@@ -11,6 +11,7 @@ from gtfs_station_stop.route_info import RouteInfo
 from gtfs_station_stop.schedule import GtfsSchedule
 from gtfs_station_stop.station_stop_info import StationStopInfo
 from gtfs_station_stop.trip_info import TripInfo
+from habluetooth import util as habluetooth_util
 from homeassistant.helpers.selector import SelectOptionDict
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from syrupy.extensions.amber import AmberSnapshotExtension
@@ -20,6 +21,10 @@ from custom_components.gtfs_realtime.config_flow import DOMAIN, GtfsRealtimeConf
 from custom_components.gtfs_realtime.const import CONF_AUTH_HEADER
 
 DIFFERENT_DIRECTORY = "snapshots"
+
+# pytest-homeassistant-custom-component still patches the old API.
+if not hasattr(habluetooth_util, "recover_adapter"):
+    setattr(habluetooth_util, "recover_adapter", None)  # noqa: B010
 
 
 class DifferentDirectoryExtension(AmberSnapshotExtension):
