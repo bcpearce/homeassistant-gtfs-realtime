@@ -87,6 +87,11 @@
       }
     }
   },
+  "device": {
+    "gtfs_schedule": {
+      "name": "GTFS-dienstregeling"
+    }
+  },
   "entity": {
     "button": {
       "clear": {
@@ -142,6 +147,13 @@
         "trip_id": {
           "name": "Rit-ID"
         }
+      }
+    }
+  },
+  "selector": {
+    "gtfs_provider": {
+      "options": {
+        "custom_feed": "Aangepaste feed (URL's handmatig invoeren)"
       }
     }
   },

@@ -87,6 +87,11 @@
       }
     }
   },
+  "device": {
+    "gtfs_schedule": {
+      "name": "Orario GTFS"
+    }
+  },
   "entity": {
     "button": {
       "clear": {
@@ -142,6 +147,13 @@
         "trip_id": {
           "name": "Identificativo corsa"
         }
+      }
+    }
+  },
+  "selector": {
+    "gtfs_provider": {
+      "options": {
+        "custom_feed": "Feed personalizzato (inserisci gli URL manualmente)"
       }
     }
   },

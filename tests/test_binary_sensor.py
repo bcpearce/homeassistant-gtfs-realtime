@@ -9,6 +9,8 @@ from gtfs_station_stop.alert import Alert
 from homeassistant.components.binary_sensor import DOMAIN as BINARY_SENSOR_DOMAIN
 from homeassistant.const import STATE_OFF
 from homeassistant.core import HomeAssistant, State
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
@@ -36,13 +38,51 @@ async def test_setup_binary_sensors(
         assert await hass.config_entries.async_setup(entry_v2_nodialout.entry_id)
         await hass.async_block_till_done()
 
-        alert_1 = hass.states.get("binary_sensor.1_service_alerts")
+        alert_1 = hass.states.get("binary_sensor.gtfs_schedule_1_service_alerts")
         assert isinstance(alert_1, State)
         assert alert_1.state == STATE_OFF
 
-        alert_2 = hass.states.get("binary_sensor.2_service_alerts")
+        alert_2 = hass.states.get("binary_sensor.gtfs_schedule_2_service_alerts")
         assert isinstance(alert_2, State)
         assert alert_2.state == STATE_OFF
+
+        entry = er.async_get(hass).async_get(
+            "binary_sensor.gtfs_schedule_1_service_alerts"
+        )
+        assert entry is not None
+        device = dr.async_get(hass).async_get(entry.device_id)
+        assert device is not None
+        assert device.name == "GTFS Schedule"
+
+
+async def test_schedule_device_name_is_localized(
+    hass: HomeAssistant, entry_v2_nodialout: MockConfigEntry
+):
+    """Test the Schedule device name uses the configured language."""
+    hass.config.language = "fr"
+    with (
+        patch(
+            "custom_components.gtfs_realtime.coordinator.GtfsRealtimeCoordinator._async_update_data",
+            new_callable=AsyncMock,
+        ),
+        patch(
+            "custom_components.gtfs_realtime.coordinator.GtfsRealtimeCoordinator.async_update_static_data",
+            new_callable=AsyncMock,
+        ),
+    ):
+        entry_v2_nodialout.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(entry_v2_nodialout.entry_id)
+        await hass.async_block_till_done()
+
+    entity_id = er.async_get(hass).async_get_entity_id(
+        BINARY_SENSOR_DOMAIN, "gtfs_realtime", "alert_1"
+    )
+    assert entity_id is not None
+    entry = er.async_get(hass).async_get(entity_id)
+    assert entry is not None
+    device = dr.async_get(hass).async_get(entry.device_id)
+    assert device is not None
+    assert device.name == "Horaire GTFS"
 
 
 async def test_binary_sensor_header_and_descriptions(
@@ -95,13 +135,17 @@ async def test_binary_sensor_header_and_descriptions(
     await hass.async_block_till_done()
     assert coordinator.hub.async_update.call_count == 1
 
-    alert_sensor_1_data = hass.states.get(f"{BINARY_SENSOR_DOMAIN}.1_service_alerts")
+    alert_sensor_1_data = hass.states.get(
+        f"{BINARY_SENSOR_DOMAIN}.gtfs_schedule_1_service_alerts"
+    )
     assert alert_sensor_1_data is not None
     assert alert_sensor_1_data.state == "on"
     assert alert_sensor_1_data.attributes["header_1"] == "Alert"
     assert alert_sensor_1_data.attributes["description_1"] == "There is a problem"
 
-    alert_sensor_2_data = hass.states.get(f"{BINARY_SENSOR_DOMAIN}.2_service_alerts")
+    alert_sensor_2_data = hass.states.get(
+        f"{BINARY_SENSOR_DOMAIN}.gtfs_schedule_2_service_alerts"
+    )
     assert alert_sensor_2_data is not None
     assert alert_sensor_2_data.state == "on"
     assert alert_sensor_2_data.attributes["header_1"] == "Alert"
@@ -110,7 +154,9 @@ async def test_binary_sensor_header_and_descriptions(
         == "There is a problem down under"
     )
 
-    alert_sensor_3_data = hass.states.get(f"{BINARY_SENSOR_DOMAIN}.3_service_alerts")
+    alert_sensor_3_data = hass.states.get(
+        f"{BINARY_SENSOR_DOMAIN}.gtfs_schedule_3_service_alerts"
+    )
     assert alert_sensor_3_data is not None
     assert alert_sensor_3_data.state == "off"
 
@@ -155,7 +201,9 @@ async def test_binary_sensor_deduplicates_alerts(
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
 
-    alert_sensor_data = hass.states.get(f"{BINARY_SENSOR_DOMAIN}.1_service_alerts")
+    alert_sensor_data = hass.states.get(
+        f"{BINARY_SENSOR_DOMAIN}.gtfs_schedule_1_service_alerts"
+    )
     assert alert_sensor_data is not None
     assert alert_sensor_data.state == "on"
     # Should only show 1 alert, not 3
@@ -211,7 +259,9 @@ async def test_binary_sensor_mixed_unique_and_duplicate_alerts(
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
 
-    alert_sensor_data = hass.states.get(f"{BINARY_SENSOR_DOMAIN}.1_service_alerts")
+    alert_sensor_data = hass.states.get(
+        f"{BINARY_SENSOR_DOMAIN}.gtfs_schedule_1_service_alerts"
+    )
     assert alert_sensor_data is not None
     assert alert_sensor_data.state == "on"
     # Should show 2 unique alerts, not 4
