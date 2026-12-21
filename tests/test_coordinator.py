@@ -137,3 +137,18 @@ async def test_cleanup_legacy_cache_files(hass: HomeAssistant, tmp_path: Path):
         await coordinator.async_update_static_data()
 
     assert (cache_dir / "0123abcd.zip").is_file()
+
+
+async def test_cleanup_legacy_cache_files_missing_directory(
+    hass: HomeAssistant, tmp_path: Path
+):
+    """Test cleanup completes when the cache directory does not exist."""
+    cache_dir = tmp_path / ".storage" / "gtfs_realtime"
+    coordinator = GtfsRealtimeCoordinator(hass, FeedSubject([]))
+
+    with patch.object(hass.config, "path", return_value=str(cache_dir)):
+        await coordinator.async_update_static_data()
+        await coordinator.async_update_static_data()
+
+    assert coordinator._remove_legacy_cache_files_done
+    assert not cache_dir.exists()
