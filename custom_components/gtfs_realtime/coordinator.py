@@ -131,12 +131,8 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
         if clear_old_data:
             schedule = GtfsSchedule()
             _LOGGER.debug("GTFS Static data cleared")
-        elif len(self.static_update_targets) > 0:
-            schedule = await self.hass.async_add_executor_job(
-                deepcopy, self.gtfs_update_data.schedule
-            )
         else:
-            schedule = self.gtfs_update_data.schedule
+            schedule = deepcopy(self.gtfs_update_data.schedule)
 
         schedule.download_dir_path = cast(
             os.PathLike[str], self.hass.config.path(f".storage/{DOMAIN}")
