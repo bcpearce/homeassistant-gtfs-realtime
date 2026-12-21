@@ -88,6 +88,11 @@
       }
     }
   },
+  "device": {
+    "gtfs_schedule": {
+      "name": "Horaire GTFS"
+    }
+  },
   "entity": {
     "button": {
       "clear": {

@@ -24,36 +24,9 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from .const import CONF_STATIC_SOURCES_UPDATE_FREQUENCY_DEFAULT, DOMAIN
 
 PARALLEL_UPDATES = 0
+CLEANUP_MARKER_FILENAME = ".process_salt_hash_cleanup_done"
 
 _LOGGER = logging.getLogger(__name__)
-
-
-def _remove_legacy_cache_files(cache_dir: Path) -> None:
-    """
-    Remove cached files with legacy eight-character names.
-    Versions of gtfs-station-stop 0.11.9 and earlier used a hash
-    salted with the process ID, this resulted in buildup of files.
-    Perform a one-time cleanup.
-    """
-    if not cache_dir.is_dir():
-        return
-
-    cleanup_marker = cache_dir / ".process_salt_hash_cleanup_done"
-    if cleanup_marker.exists():
-        return
-
-    for cache_file in cache_dir.iterdir():
-        if (
-            re.fullmatch(r"[0-9a-fA-F]{8}\.zip", cache_file.name)
-            and cache_file.is_file()
-        ):
-            cache_file.unlink(missing_ok=True)
-
-    cleanup_marker.write_text(
-        "Sentinel indicating legacy salt-hash cache cleanup is complete. "
-        "See https://github.com/bcpearce/homeassistant-gtfs-realtime/issues/166\n",
-        encoding="utf-8",
-    )
 
 
 @dataclass
@@ -105,6 +78,7 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
         self.route_icons = route_icons
         self.static_update_targets: set[os.PathLike] = set(gtfs_static_zip)
         self.last_static_update: dict[os.PathLike, datetime] = {}
+        self._remove_legacy_cache_files_done: bool = False
         _LOGGER.debug("Setup GTFS Realtime Update Coordinator")
         _LOGGER.debug("Realtime GTFS update interval %s", self.realtime_timedelta)
         for uri, delta in self.static_timedelta.items():
@@ -128,20 +102,26 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
     async def async_update_static_data(self, clear_old_data=False) -> GtfsSchedule:
         """Update or clear static feeds and merge with existing datasets."""
         # Check for clear old data to reset the datasets
+        static_update_required: bool = len(self.static_update_targets) > 0
         if clear_old_data:
             schedule = GtfsSchedule()
             _LOGGER.debug("GTFS Static data cleared")
+        elif static_update_required:
+            schedule = await self.hass.async_add_executor_job(
+                deepcopy, self.gtfs_update_data.schedule
+            )
         else:
-            schedule = deepcopy(self.gtfs_update_data.schedule)
+            schedule = self.gtfs_update_data.schedule
 
         schedule.download_dir_path = cast(
             os.PathLike[str], self.hass.config.path(f".storage/{DOMAIN}")
         )
 
         try:
-            await self.hass.async_add_executor_job(
-                _remove_legacy_cache_files, Path(schedule.download_dir_path)
-            )
+            if not self._remove_legacy_cache_files_done:
+                await self.hass.async_add_executor_job(
+                    self._remove_legacy_cache_files, Path(schedule.download_dir_path)
+                )
             for target in self.static_update_targets:
                 await schedule.async_build_schedule(
                     target,
@@ -164,3 +144,33 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
             _LOGGER.exception(e)  # noqa TRY401
         self.static_update_targets.clear()
         return schedule
+
+    def _remove_legacy_cache_files(self, cache_dir: Path) -> None:
+        """
+        Remove cached files with legacy eight-character names.
+        Versions of gtfs-station-stop 0.11.9 and earlier used a hash
+        salted with the process ID, this resulted in buildup of files.
+        Perform a one-time cleanup.
+        """
+        if not cache_dir.is_dir():
+            self._remove_legacy_cache_files_done = True
+            return
+
+        cleanup_marker = cache_dir / CLEANUP_MARKER_FILENAME
+        if cleanup_marker.exists():
+            self._remove_legacy_cache_files_done = True
+            return
+
+        for cache_file in cache_dir.iterdir():
+            if (
+                re.fullmatch(r"[0-9a-fA-F]{8}\.zip", cache_file.name)
+                and cache_file.is_file()
+            ):
+                cache_file.unlink(missing_ok=True)
+
+        cleanup_marker.write_text(
+            "Sentinel indicating legacy salt-hash cache cleanup is complete. "
+            "See https://github.com/bcpearce/homeassistant-gtfs-realtime/issues/166\n",
+            encoding="utf-8",
+        )
+        self._remove_legacy_cache_files_done = True

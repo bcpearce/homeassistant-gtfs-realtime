@@ -98,7 +98,7 @@ class GtfsStaticUpdateInterval(RestoreNumber):
                     ",".join(str(zip_path) for zip_path in coordinator.gtfs_static_zip),
                 )
             },
-            name="GTFS Schedule",
+            translation_key="gtfs_schedule",
             manufacturer=coordinator.gtfs_provider,
         )
 

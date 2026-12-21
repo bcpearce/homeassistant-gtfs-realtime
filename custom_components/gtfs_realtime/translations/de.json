@@ -88,6 +88,11 @@
       }
     }
   },
+  "device": {
+    "gtfs_schedule": {
+      "name": "GTFS-Fahrplan"
+    }
+  },
   "entity": {
     "button": {
       "clear": {
