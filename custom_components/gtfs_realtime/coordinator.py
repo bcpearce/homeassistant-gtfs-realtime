@@ -152,6 +152,10 @@ class GtfsRealtimeCoordinator(DataUpdateCoordinator[GtfsUpdateData]):
         salted with the process ID, this resulted in buildup of files.
         Perform a one-time cleanup.
         """
+        if not cache_dir.is_dir():
+            self._remove_legacy_cache_files_done = True
+            return
+
         cleanup_marker = cache_dir / CLEANUP_MARKER_FILENAME
         if cleanup_marker.exists():
             self._remove_legacy_cache_files_done = True
