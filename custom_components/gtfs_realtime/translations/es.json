@@ -8,6 +8,7 @@
     "abort": {
       "already_configured": "[%key:common::config_flow::abort::already_configured_device%]",
       "reauth_successful": "[%key:common::config_flow::abort::reauth_successful%]",
+      "reconfigure_failed_static_feed": "No se pudieron obtener los feeds estáticos GTFS para reconfigurar. Comprueba la URL del feed estático y vuelve a intentarlo.",
       "reconfigure_successful": "Reconfiguración exitosa. Si se eliminaron entidades, pueden borrarse en los ajustes."
     },
     "error": {

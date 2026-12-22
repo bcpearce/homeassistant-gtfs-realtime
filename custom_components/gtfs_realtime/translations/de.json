@@ -8,6 +8,7 @@
     "abort": {
       "already_configured": "[%key:common::config_flow::abort::already_configured_device%]",
       "reauth_successful": "[%key:common::config_flow::abort::reauth_successful%]",
+      "reconfigure_failed_static_feed": "Die statischen GTFS-Feeds konnten für die Neukonfiguration nicht abgerufen werden. Prüfen Sie die URL des statischen Feeds und versuchen Sie es erneut.",
       "reconfigure_successful": "Neuformatierung erfolgreich. Falls Entitäten entfernt wurden, können diese in den Einstellungen gelöscht werden."
     },
     "error": {
