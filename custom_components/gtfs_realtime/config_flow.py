@@ -4,15 +4,16 @@ import asyncio
 import json
 import logging
 import typing
+from pathlib import Path
 from typing import Any
 
 import aiohttp
 import homeassistant.helpers.config_validation as cv
 import probatio as vol
-from anyio import open_file as aopen_file
 from gtfs_station_stop.schedule import GtfsSchedule
 from gtfs_station_stop.station_stop_info import LocationType
 from homeassistant.config_entries import ConfigFlow
+from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import SectionConfig, section
 from homeassistant.helpers.selector import (
     DurationSelector,
@@ -67,7 +68,7 @@ class GtfsRealtimeConfigFlow(ConfigFlow, domain=DOMAIN):
         self.schedule: GtfsSchedule = GtfsSchedule()
 
     @staticmethod
-    async def _get_feeds(use_local: bool = False):
+    async def _get_feeds(hass: HomeAssistant, use_local: bool = False):
         # try to get the data from the develop branch, it may be more up to date
         if not use_local:
             async with (
@@ -84,19 +85,17 @@ class GtfsRealtimeConfigFlow(ConfigFlow, domain=DOMAIN):
                     )
                     use_local = True
         if use_local:
-            async with await aopen_file(
-                "custom_components/gtfs_realtime/feeds.json", "rb"
-            ) as f:
-                content: bytes = await f.read()
-                GtfsRealtimeConfigFlow.feeds = json.loads(content)
+            content: bytes = await hass.async_add_executor_job(
+                Path("custom_components/gtfs_realtime/feeds.json").read_bytes
+            )
+            GtfsRealtimeConfigFlow.feeds = json.loads(content)
 
         # Add user_feeds.json if it exists
         try:
-            async with await aopen_file(
-                "custom_components/gtfs_realtime/user_feeds.json", "rb"
-            ) as f:
-                content: bytes = await f.read()
-                GtfsRealtimeConfigFlow.feeds |= json.loads(content)
+            content = await hass.async_add_executor_job(
+                Path("custom_components/gtfs_realtime/user_feeds.json").read_bytes
+            )
+            GtfsRealtimeConfigFlow.feeds |= json.loads(content)
             _LOGGER.debug("Loaded additional feeds from user_feeds.json file")
         except FileNotFoundError:
             # this is fine, not required
@@ -120,7 +119,7 @@ class GtfsRealtimeConfigFlow(ConfigFlow, domain=DOMAIN):
         # file so it may be kept up to date without requiring updates to this repository.
         # It can also be monkey patched to support testing.
         try:
-            await GtfsRealtimeConfigFlow._get_feeds(use_local_feeds_only)
+            await GtfsRealtimeConfigFlow._get_feeds(self.hass, use_local_feeds_only)
         except Exception as e:  # noqa BLE001
             # do not allow errors to propagate, this is for convenience
             _LOGGER.error("failed_preconfigured_feeds")
