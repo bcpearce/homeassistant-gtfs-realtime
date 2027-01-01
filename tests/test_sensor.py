@@ -8,16 +8,13 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
-from gtfs_station_stop.alert import Alert
 from gtfs_station_stop.arrival import Arrival
 from gtfs_station_stop.proto import transit_realtime
 from gtfs_station_stop.route_info import RouteType
-from gtfs_station_stop.route_status import RouteStatus
 from gtfs_station_stop.vehicle import Vehicle
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.const import STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -27,7 +24,6 @@ from syrupy.assertion import SnapshotAssertion
 
 from custom_components.gtfs_realtime.const import (
     CONF_GTFS_PROVIDER_ID,
-    CONF_GTFS_STATIC_DATA,
     CONF_MAX_SCHEDULED_TRIPS,
     NYCT_SUBWAY_PROVIDER_ID,
     ROUTE_ID,
@@ -37,7 +33,6 @@ from custom_components.gtfs_realtime.coordinator import (
     GtfsRealtimeCoordinator,
 )
 from custom_components.gtfs_realtime.sensor import (
-    AlertReasonSensor,
     ArrivalSensor,
 )
 from tests.util import async_setup_coordinator
@@ -93,6 +88,25 @@ async def test_setup_sensors(hass: HomeAssistant, entry_v2_nodialout: MockConfig
         entity = ent_reg.async_get("sensor.101n_101n_arrival_1")
         assert entity is not None
         assert entity.device_id != ent_reg.async_get("sensor.102s_102s_arrival_1")
+
+
+async def test_setup_nyct_alert_reason_sensors(
+    hass: HomeAssistant, entry_v2_nodialout: MockConfigEntry
+):
+    """Create NYCT alert reason sensors from the selected provider ID."""
+    entry = MockConfigEntry(
+        domain=entry_v2_nodialout.domain,
+        data={
+            **entry_v2_nodialout.data,
+            CONF_GTFS_PROVIDER_ID: NYCT_SUBWAY_PROVIDER_ID,
+        },
+    )
+    await async_setup_coordinator(hass, entry)
+
+    for route_id in entry.data["route_ids"]:
+        state = hass.states.get(f"sensor.{route_id}_service_alert_reason")
+        assert state is not None
+        assert state.state == STATE_UNKNOWN
 
 
 async def test_update(
