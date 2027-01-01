@@ -30,10 +30,11 @@ from custom_components.gtfs_realtime.const import (
 
 
 @pytest.fixture(name="flow")
-def flow_fixture():
+def flow_fixture(hass: HomeAssistant):
     """Fixture that constructs the flow."""
     with patch.object(GtfsRealtimeConfigFlow, "_get_feeds", return_value={}):
         flow = GtfsRealtimeConfigFlow()
+        flow.hass = hass
         yield flow
 
 
@@ -104,11 +105,12 @@ async def test_step_user(flow: GtfsRealtimeConfigFlow) -> None:
     cast(AsyncMock, GtfsRealtimeConfigFlow._get_feeds).assert_called()
 
 
-async def test_step_user_get_local_feeds() -> None:
+async def test_step_user_get_local_feeds(hass: HomeAssistant) -> None:
     """Test Getting Local Feeds. Verify the feeds.json file can be read."""
-    local_feed_flow = GtfsRealtimeConfigFlow()
-    result: ConfigFlowResult = await local_feed_flow.async_step_user(
-        {CONF_USE_LOCAL_FEEDS: True}
+    result: ConfigFlowResult = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": config_entries.SOURCE_USER},
+        data={CONF_USE_LOCAL_FEEDS: True},
     )
     assert result["type"] == FlowResultType.FORM
     assert result["errors"] == {}
@@ -123,10 +125,11 @@ async def test_step_user_input_manual_provider(flow: GtfsRealtimeConfigFlow) -> 
     assert result["step_id"] == "choose_static_and_realtime_feeds"
 
 
-async def test_user_step_get_feeds_fails() -> None:
+async def test_user_step_get_feeds_fails(
+    flow: GtfsRealtimeConfigFlow,
+) -> None:
     """Test that failures getting feeds do not break config flow."""
     with patch.object(GtfsRealtimeConfigFlow, "_get_feeds", side_effect=HTTPNotFound()):
-        flow = GtfsRealtimeConfigFlow()
         result: ConfigFlowResult = await flow.async_step_user(None)
         assert result["errors"] is not None
         assert "base" in result["errors"]
