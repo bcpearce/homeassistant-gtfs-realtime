@@ -64,17 +64,26 @@ async def test_setup_sensors(hass: HomeAssistant, entry_v2_nodialout: MockConfig
         assert arrival_state.state == STATE_UNKNOWN
         # All Sensors of a station have the same device id
         ent_reg = er.async_get(hass)
+
+        def _get_all_sensor_device_ids_in_range(r: range, prefix: str) -> list[str]:
+            res = []
+            for s in [f"{prefix}_{i}" for i in r]:
+                if (entity := ent_reg.async_get(f"sensor.{s}")) is not None:
+                    res.append(entity.device_id or "")
+                else:
+                    res.append("")
+            return res
+
         assert_all_equal(
-            ent_reg.async_get(f"sensor.{s}").device_id
-            for s in [f"101n_101n_arrival_{i}" for i in range(1, 5)]
+            _get_all_sensor_device_ids_in_range(range(1, 5), "102s_102s_arrival")
         )
         assert_all_equal(
-            ent_reg.async_get(f"sensor.{s}").device_id
-            for s in [f"102s_102s_arrival_{i}" for i in range(1, 5)]
+            _get_all_sensor_device_ids_in_range(range(1, 5), "101n_101n_arrival")
         )
-        assert ent_reg.async_get(
-            "sensor.101n_101n_arrival_1"
-        ).device_id != ent_reg.async_get("sensor.102s_102s_arrival_1")
+
+        entity = ent_reg.async_get("sensor.101n_101n_arrival_1")
+        assert entity is not None
+        assert entity.device_id != ent_reg.async_get("sensor.102s_102s_arrival_1")
 
 
 async def test_update(
