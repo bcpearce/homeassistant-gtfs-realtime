@@ -277,25 +277,6 @@ class AlertReasonSensor(SensorEntity, CoordinatorEntity):
 
     _attr_has_entity_name = False
     _attr_translation_key = "alert_reason"
-    ALERT_TYPE_COLORS: typing.ClassVar[dict[str, tuple[int, int, int]]] = {
-        "Delays": (255, 193, 7),
-        "Expect Delays": (255, 193, 7),
-        "Reduced Service": (255, 193, 7),
-        "Boarding Change": (255, 152, 0),
-        "Station Notice": (33, 150, 243),
-        "Information Outage": (33, 150, 243),
-        "Saturday Schedule": (96, 125, 139),
-        "Sunday Schedule": (96, 125, 139),
-        "No Scheduled Service": (96, 125, 139),
-        "Planned - Part Suspended": (156, 39, 176),
-        "Planned - Express to Local": (156, 39, 176),
-        "Planned - Reroute": (156, 39, 176),
-        "Planned - Stops Skipped": (156, 39, 176),
-        "Planned - Suspended": (156, 39, 176),
-        "Extra Service": (76, 175, 80),
-    }
-    DEFAULT_ALERT_COLOR = (244, 67, 54)
-    NO_ALERT_COLOR = (76, 175, 80)
 
     def __init__(
         self,
@@ -322,12 +303,6 @@ class AlertReasonSensor(SensorEntity, CoordinatorEntity):
         alerts = self.route_status.alerts
         alert_type = alerts[0].nyct_alert_type if alerts else None
         self._attr_native_value = alert_type
-        rgb_color = (
-            self.ALERT_TYPE_COLORS.get(alert_type, self.DEFAULT_ALERT_COLOR)
-            if alert_type is not None
-            else self.NO_ALERT_COLOR
-        )
-        self._attr_extra_state_attributes = {"rgb_color": list(rgb_color)}
 
     @callback
     def _handle_coordinator_update(self) -> None:
