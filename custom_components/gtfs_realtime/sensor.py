@@ -11,6 +11,7 @@ import homeassistant.helpers.config_validation as cv
 import probatio as vol
 from gtfs_station_stop.arrival import Arrival
 from gtfs_station_stop.route_info import RouteType
+from gtfs_station_stop.route_status import RouteStatus
 from gtfs_station_stop.station_stop import StationStop
 from gtfs_station_stop.station_stop_info import StationStopInfo
 from homeassistant.components.sensor import (
@@ -31,11 +32,14 @@ from custom_components.gtfs_realtime import GtfsRealtimeConfigEntry
 
 from .const import (
     CONF_ARRIVAL_LIMIT,
+    CONF_GTFS_PROVIDER_ID,
+    CONF_ROUTE_IDS,
     CONF_STOP_IDS,
     DESTINATION,
     DOMAIN,
     HEADSIGN,
     LOCATION_SOURCE,
+    NYCT_SUBWAY_PROVIDER_ID,
     ROUTE_COLOR,
     ROUTE_ID,
     ROUTE_TEXT_COLOR,
@@ -62,12 +66,12 @@ async def async_setup_entry(
 ) -> None:
     """Set up the sensor platform."""
     coordinator: GtfsRealtimeCoordinator = entry.runtime_data
+    sensors: list[SensorEntity] = []
     if CONF_STOP_IDS in entry.data:
         arrival_limit: int = round(entry.data[CONF_ARRIVAL_LIMIT])
-        arrival_sensors = []
         for i in range(arrival_limit):
             for stop_id in entry.data[CONF_STOP_IDS]:
-                arrival_sensors.append(
+                sensors.append(
                     ArrivalSensor(
                         coordinator=coordinator,
                         stop_id=stop_id,
@@ -77,7 +81,18 @@ async def async_setup_entry(
         await coordinator.gtfs_update_data.schedule.async_load_stop_times(
             set(coordinator.gtfs_update_data.station_stops)
         )
-        async_add_entities(arrival_sensors, update_before_add=True)
+    if (
+        entry.data.get(CONF_GTFS_PROVIDER_ID) == NYCT_SUBWAY_PROVIDER_ID
+        and CONF_ROUTE_IDS in entry.data
+    ):
+        sensors.extend(
+            AlertReasonSensor(
+                coordinator,
+                RouteStatus(route_id, coordinator.hub),
+            )
+            for route_id in entry.data[CONF_ROUTE_IDS]
+        )
+    async_add_entities(sensors, update_before_add=True)
 
 
 class ArrivalSensor(SensorEntity, CoordinatorEntity):
@@ -255,3 +270,42 @@ class ArrivalSensor(SensorEntity, CoordinatorEntity):
                 self.coordinator.gtfs_provider,
             )
             raise
+
+
+class AlertReasonSensor(SensorEntity, CoordinatorEntity):
+    """Text sensor for the reason for a service alert."""
+
+    _attr_has_entity_name = False
+    _attr_translation_key = "alert_reason"
+
+    def __init__(
+        self,
+        coordinator: GtfsRealtimeCoordinator,
+        route_status: RouteStatus,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator=coordinator)  # ty:ignore[invalid-argument-type]
+        self.route_status = route_status
+        self._attr_name = f"{route_status.id} Service Alert Reason"
+        self.entity_id = f"sensor.{route_status.id}_service_alert_reason"
+        self._attr_unique_id = f"alert_reason_{route_status.id}"
+        self._attr_native_value = None
+        self._attr_device_info = DeviceInfo(
+            identifiers={
+                (DOMAIN, ",".join(str(z) for z in coordinator.gtfs_static_zip))
+            },
+            translation_key="gtfs_schedule",
+            manufacturer=coordinator.gtfs_provider,
+        )
+
+    def update(self) -> None:
+        """Update the reason from the active service alert."""
+        alerts = self.route_status.alerts
+        alert_type = alerts[0].nyct_alert_type if alerts else None
+        self._attr_native_value = alert_type
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Handle coordinator update callback."""
+        self.update()
+        super()._handle_coordinator_update()
