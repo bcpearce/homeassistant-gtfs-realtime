@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14.2"
 
 [[package]]
@@ -1350,7 +1350,7 @@ wheels = [
 
 [[package]]
 name = "homeassistant-gtfs-realtime"
-version = "0.4.17a1"
+version = "0.4.17a2"
 source = { editable = "." }
 dependencies = [
     { name = "gtfs-station-stop" },

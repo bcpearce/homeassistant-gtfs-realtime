@@ -23,9 +23,9 @@ from pytest_homeassistant_custom_component.common import (
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.gtfs_realtime.const import (
-    CONF_GTFS_PROVIDER_ID,
     CONF_MAX_SCHEDULED_TRIPS,
-    NYCT_SUBWAY_PROVIDER_ID,
+    CONF_URL_ENDPOINTS,
+    NYCT_ALERTS_FEED_URL,
     ROUTE_ID,
     TRIP_ID,
 )
@@ -88,17 +88,18 @@ async def test_setup_sensors(hass: HomeAssistant, entry_v2_nodialout: MockConfig
         entity = ent_reg.async_get("sensor.101n_101n_arrival_1")
         assert entity is not None
         assert entity.device_id != ent_reg.async_get("sensor.102s_102s_arrival_1")
+        assert hass.states.get("sensor.1_service_alert_reason") is None
 
 
 async def test_setup_nyct_alert_reason_sensors(
     hass: HomeAssistant, entry_v2_nodialout: MockConfigEntry
 ):
-    """Create NYCT alert reason sensors from the selected provider ID."""
+    """Create NYCT alert reason sensors when the alerts feed is configured."""
     entry = MockConfigEntry(
         domain=entry_v2_nodialout.domain,
         data={
             **entry_v2_nodialout.data,
-            CONF_GTFS_PROVIDER_ID: NYCT_SUBWAY_PROVIDER_ID,
+            CONF_URL_ENDPOINTS: [NYCT_ALERTS_FEED_URL],
         },
     )
     await async_setup_coordinator(hass, entry)
