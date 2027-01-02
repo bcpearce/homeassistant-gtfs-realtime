@@ -32,14 +32,13 @@ from custom_components.gtfs_realtime import GtfsRealtimeConfigEntry
 
 from .const import (
     CONF_ARRIVAL_LIMIT,
-    CONF_GTFS_PROVIDER_ID,
     CONF_ROUTE_IDS,
     CONF_STOP_IDS,
     DESTINATION,
     DOMAIN,
     HEADSIGN,
     LOCATION_SOURCE,
-    NYCT_SUBWAY_PROVIDER_ID,
+    NYCT_ALERTS_FEED_URL,
     ROUTE_COLOR,
     ROUTE_ID,
     ROUTE_TEXT_COLOR,
@@ -82,7 +81,7 @@ async def async_setup_entry(
             set(coordinator.gtfs_update_data.station_stops)
         )
     if (
-        entry.data.get(CONF_GTFS_PROVIDER_ID) == NYCT_SUBWAY_PROVIDER_ID
+        NYCT_ALERTS_FEED_URL in coordinator.hub.realtime_feed_uris
         and CONF_ROUTE_IDS in entry.data
     ):
         sensors.extend(

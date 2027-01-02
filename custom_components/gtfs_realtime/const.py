@@ -6,7 +6,9 @@ DOMAIN = "gtfs_realtime"
 
 CONF_GTFS_PROVIDER = "gtfs_provider"
 CONF_GTFS_PROVIDER_ID = "gtfs_provider_id"
-NYCT_SUBWAY_PROVIDER_ID = "nyc_00_subway"
+NYCT_ALERTS_FEED_URL = (
+    "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts"
+)
 CONF_USE_LOCAL_FEEDS = "use_local_feeds"
 CONF_AUTH_HEADER = "auth_header"
 CONF_GTFS_STATIC_DATA = "gtfs_static_data"
